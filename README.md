@@ -1,76 +1,154 @@
 # SmartMess — Smart & Transparent Campus Mess Management
 
-A full-stack campus mess system: digital identity with a **rotating QR meal pass**, **monthly plans or pay-per-meal wallets**, real-time meal tracking, **crowd-aware "best time to go"**, complaints that **auto-escalate to the warden**, inventory, a **forecast-driven shopping list**, and a **public income / expense / wastage board** for students.
+**Live application:** _deployment link to be added_ · **Vertical:** Campus
 
-Built with **Next.js 15 (App Router, Server Actions) · React 19 · TypeScript · Tailwind CSS · Recharts**. Runs with zero setup: a local JSON data store is auto-seeded with 42 users and 35 days of realistic history on first launch.
+SmartMess is a working mess-management system for college hostels. Students eat with a rotating QR pass that can't be shared, pay by monthly plan or per meal, see exactly why every rupee was charged, and know when the mess is quiet. Managers get headcount forecasts, a ready-made shopping list, inventory, wastage tracking and an auditable ledger, and every student can see where the money goes.
 
-```bash
-npm install
-npm run dev      # http://localhost:3000
-```
+---
 
-## Demo accounts (also 1-click buttons on `/login`)
+## 1. Chosen vertical
+
+**Campus** — dining services in college hostels (problem statement: *Smart and Transparent Campus Mess Management*).
+
+## 2. Problem identified
+
+College messes feed hundreds of students a day, but most still run on paper registers and disconnected tools:
+
+- Meal verification is slow and easy to cheat (shared tokens, signing for friends).
+- Students are locked into rigid plans, can't see why they were charged, and billing disputes go nowhere.
+- Kitchens cook a fixed quantity, so food is wasted; stock and spending aren't tracked.
+- Complaints sit unanswered with no accountability.
+- Students have no visibility into how mess fees are spent.
+
+## 3. Target audience & personas
+
+| Persona | Who | What they need |
+| --- | --- | --- |
+| **Aarav, 2nd-year student (pay-per-meal)** | Eats irregularly because of labs; tops up a wallet | Pay only for meals eaten, proof of every charge, skip queues |
+| **Priya, 1st-year student (monthly plan)** | Eats most meals, goes home some weekends | Cancel meals ahead and get money back, quick entry |
+| **Raghav, mess manager** | Runs the kitchen and the counters | Know how many will eat tomorrow, what to buy, stop fraud, track money and waste |
+| **Dr. Menon, hostel warden** | Oversees the mess | See complaints the mess ignored, check the accounts |
+
+## 4. Proposed solution
+
+One web app with three role-based portals (student, mess admin, warden) covering all six areas of the problem statement:
+
+1. **Digital identity & meal authentication** — one account per roll number, one **rotating signed QR pass**, scanner that rejects screenshots, forgeries, duplicates, cancelled meals and empty wallets.
+2. **Flexible payments** — monthly subscription *or* prepaid wallet (UPI / card / net banking), full ledger, **"Why was I charged?"** on every deduction with **one-click dispute** and refund.
+3. **Real-time tracking & insights** — personal attendance and history, daily turnout, served-vs-planned per meal, **best-time-to-go crowd forecast**, peak-hour detection.
+4. **Complaints & feedback** — tickets with remarks and a visible SLA timer, **auto-escalation to the warden after 48 h**, verified 1–5★ ratings (only for meals you were scanned for).
+5. **Inventory** — stock levels with minimum-stock alerts, purchases booked as expenses, per-meal cooked vs leftover logs, **tomorrow's forecast turned into a shopping list**.
+6. **Financial & operational dashboard** — income, expenses, wallet float, subscription vs wallet mix, cost per meal, rule-based insights, append-only audit log, CSV exports, and a **public transparency board** of income, expenses and wastage for every student.
+
+## 5. Approach and logic
+
+All decisions live in [`lib/logic.ts`](lib/logic.ts) and are covered by tests.
+
+**Rotating QR pass**
+- Token = `SM1.<studentId>.<window>.<signature>`, where `window = floor(now / 30 s)` and `signature = HMAC-SHA256(APP_SECRET + studentSecret, "pass:<id>:<window>")`.
+- The scanner accepts the current or previous window only (≈ 30–60 s of validity), so a forwarded screenshot expires almost immediately. A per-student secret means one leaked code can't forge another student's, and "Reset my pass" rotates that secret to kill every other device.
+
+**Scan decision** (in order): valid signature and window → meal being served now (30 min early entry allowed) → not already served this meal (duplicate blocked and logged) → not cancelled by the student → monthly plan covers it, otherwise wallet ≥ price → charge, write the transaction linked to the scan (time, gate, staff).
+
+**Cancel before cutoff** — each meal has a cutoff enforced on the server. A monthly subscriber who cancels in time gets a configurable rebate in their wallet; undoing it reverses the rebate. Pay-per-meal students simply aren't counted or charged. Multi-day "mess leave" applies the same rule to every meal in the range.
+
+**Headcount forecast** — for each meal tomorrow:
+`blended = 0.5 × WMA(last 4 same weekdays, weights 0.4/0.3/0.2/0.1) + 0.5 × (planned students × historical turnout)`, then `cook = ceil(blended × 1.05)` (5 % kitchen buffer).
+**Shopping list** = Σ(dish recipe per plate × plates to cook) per ingredient; order enough to keep stock above its minimum, priced per unit.
+
+**Best time to go** — scans from the last 28 days for the same weekday, bucketed per 10 minutes; buckets coloured quiet / moderate / busy relative to the peak; recommended window = quietest bucket at least 20 minutes before closing. A live "entries in the last 10 min" figure is shown while a meal is served.
+
+**48-hour escalation** — every open ticket shows the hours left; when it passes the SLA (configurable) it becomes *escalated*, the warden and student are notified and the audit log records it.
+
+**Transparency** — `income = plan sales + meal charges − cancellation rebates − dispute refunds`; expenses come from salaries, gas, utilities, maintenance and grocery purchases; wastage % = leftover ÷ cooked.
+
+**Insights** — explainable rules: wastage above 12 %, dishes rated below 3.2★ with at least 5 reviews, items below minimum stock, escalated complaints, and the busiest window to staff a second counter.
+
+**Dish photos** — 46 tagged photos; a new dish gets the photo whose tags best match its name (longest matching phrases win). Admin uploads join the library and are preferred.
+
+## 6. Technology stack
+
+- **Next.js 15** (App Router, Server Components, Server Actions) · **React 19** · **TypeScript**
+- **Tailwind CSS** (dark/light theme) · **Recharts** (charts) · **lucide-react** (icons) · **sonner** (toasts)
+- **qrcode** (pass rendering) · **html5-qrcode** (camera scanner)
+- Node `crypto`: HMAC-SHA256 signed sessions and passes, scrypt password hashing
+- Data: a JSON file store ([`lib/db.ts`](lib/db.ts)), auto-seeded with 42 users and 35 days of history
+- **Vitest** for tests
+
+## 7. How it works (features and usage)
+
+Open the app and use the one-click demo buttons on `/login`:
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Student — pay-per-meal wallet | `aarav@campus.edu` | `student123` |
+| Student — pay-per-meal | `aarav@campus.edu` | `student123` |
 | Student — monthly plan | `priya@campus.edu` | `student123` |
 | Mess admin | `admin@campus.edu` | `admin123` |
 | Hostel warden | `warden@campus.edu` | `warden123` |
 
-## ⭐ Stand-out features
+_These are demo accounts created by the seed script for evaluation, not real credentials._
 
-| Feature | How it works | Where |
-| --- | --- | --- |
-| **Moving QR pass** | Token = `SM1.<student>.<30-s window>.<HMAC>` signed with the app secret + a per-student secret. The scanner accepts only the current/previous window, so a forwarded screenshot dies within a minute. One scan per meal (duplicates blocked + logged). "Reset my pass" rotates the student's secret and kills every other device. | `/student/pass`, `/admin/scanner`, `lib/logic.ts → passToken / verifyToken / performScan` |
-| **"Why was I charged?"** | Every wallet deduction links to its scan: time, gate, staff member, meal and dish. One click opens a billing dispute; the admin/warden can uphold it and the charge is refunded to the wallet automatically. | `/student/payments`, `/admin/complaints?f=disputes` |
-| **Best time to go** | 10-minute crowd buckets from the last 4 weeks of scans for the same weekday, coloured quiet / moderate / busy, with the recommended window and a live "entries in the last 10 min" reading. | `/student/crowd`, dashboard hero |
-| Cancel before deadline → money back | Eat / Skip toggle per meal with server-enforced cutoffs. Monthly subscribers get a configurable rebate credited to their wallet; undoing it reverses the rebate. Multi-day "mess leave" too. | `/student/menu`, `/student/my-meals` |
-| Tomorrow's forecast → shopping list | Weighted moving average of the last 4 same weekdays (0.4/0.3/0.2/0.1) blended with tomorrow's planned headcount, +5 % buffer; multiplied by each dish's recipe and compared with stock to produce what to buy and its cost. | `/admin/attendance` |
-| 48-hour escalation | Open tickets show a countdown; after 48 h (configurable) they become *escalated*, the warden and student are notified and it's written to the audit log. | `/student/complaints`, `/warden` |
-| Transparency board | Monthly income (plans + meal charges − rebates/refunds), expenses by category, kg cooked vs wasted and month-on-month comparison — visible to all students. | `/student/transparency`, `/warden/accounts`, landing page |
+**Try the main flow**
+1. As a student open **Meal Pass (QR)** — the code and timer refresh every 30 s. Expand "Demo: copy token" and copy it.
+2. Log in as admin → **QR Scanner**, paste the token (or use the camera). You get ALLOW and the charge. Paste it again → duplicate blocked. Wait a minute and paste the old one → expired.
+3. Back as the student → **Payments & Plan** → **Why was I charged?** shows the scan time, gate and staff; dispute it in one click. As admin → **Complaints & Disputes** → Respond → uphold to refund.
+4. Student **Weekly Menu**: Eat / Skip before cutoff (monthly-plan students see the rebate). **Best Time to Go** shows crowd charts. **Mess Accounts** shows income, expenses and wastage.
+5. Admin **Headcount & Forecast** shows tomorrow's plates and the shopping list; **Inventory**, **Wastage**, **Finance & Audit** (CSV export), **AI Insights**, **Menu Management** (dish photos, uploads), **Mess Settings** (times, prices, rebates, QR period, SLA).
+6. Warden **Escalations** lists complaints the mess didn't resolve in 48 h.
 
-## Everything else (problem-statement coverage)
-
-1. **Digital identity & meal authentication** — registration with roll number, signed session cookies, role-based portals (student / admin / warden), camera scanner (`html5-qrcode`) with manual fallback, checks for plan validity, wallet balance, cancelled meals and duplicates.
-2. **Flexible payments** — monthly subscription or prepaid wallet, top-ups via UPI/Card/NetBanking (demo gateway — plug Razorpay into `topUpAction`), full transaction ledger.
-3. **Tracking & insights** — personal attendance chart, scan history and food-saved counter for students; daily turnout, served-vs-planned per slot, peak hours for managers.
-4. **Complaints & feedback** — categorised tickets with remarks, status, SLA timer, admin broadcast announcements, in-app notifications; verified 1–5★ ratings (only for meals you were scanned for) and low-rating alerts.
-5. **Inventory** — stock levels, minimum-stock alerts, purchase / consumed / wasted / adjust movements, purchases auto-booked as expenses; per-meal cooked vs leftover logs with wastage %.
-6. **Financial & operational dashboard** — revenue mix, wallet float, top-up methods, expenses, cost per meal, rule-based AI insights, append-only audit log and CSV exports (transactions, scans, expenses, wastage, audit).
-
-Also included from the MessMap reference: landing page with live menu, weekly signature menu, dining timings & FAQ; 7-day rolling menu editor that notifies students; dish library; light/dark theme; mobile drawer navigation.
-
-## Project layout
-
+**Project layout**
 ```
-app/
-  actions.ts            all server actions (auth, meals, wallet, scans, complaints, admin)
-  page.tsx              public landing page
-  login/ register/      auth pages with demo buttons
-  student/*             student portal (dashboard, pass, menu, my-meals, crowd, payments, feedback, complaints, transparency…)
-  admin/*               admin portal (dashboard, scanner, menus, attendance, food-records, inventory, complaints, ratings, finance, insights, students, settings)
-  warden/*              warden portal (escalations, all complaints, accounts)
-  api/export/route.ts   CSV exports
-lib/
-  logic.ts              QR signing/verification, charging, cutoffs, forecast, shopping list, crowd model, finance, escalation
-  seed.ts               deterministic demo data generator
-  db.ts                 JSON file store (swap for Postgres/Supabase in production)
-  auth.ts, crypto.ts    HMAC-signed sessions, scrypt password hashing
-components/             shell (sidebar/header), charts, student/admin interactive widgets
+app/actions.ts         server actions (auth, meals, wallet, scans, complaints, admin) with input validation
+app/student|admin|warden/*   role-based portals (role checked on the server in each layout)
+app/api/export         CSV exports (admin/warden only)
+app/api/uploads        serves uploaded dish photos (strict filename check)
+lib/logic.ts           QR signing, scan rules, cutoffs, forecast, shopping list, crowd model, finance, escalation
+lib/seed.ts            deterministic demo data
+lib/image-library.ts   tagged photo library + name matcher
+tests/core.test.ts     26 tests for the core logic
 ```
 
-## Dish photo library
+## 8. Running locally
 
-- **46 photos** in `public/images/dishes/`, each tagged by what it actually shows (`lib/image-library.ts`): 28 menu-chart photos from the [MessMap](https://github.com/SupreethJS/MessMap) reference project and 18 real photos from Unsplash (files prefixed `u_`).
-- **Auto-match:** when an admin adds a dish, the name is matched against the tags (e.g. "Kadai Paneer & Butter Naan" → paneer tikka, "Vada Pav" → pav bhaji). The add-dish form previews the match live and lets you pick another photo from the library.
-- **Uploads grow the library:** admins can upload a JPG/PNG/WebP (≤ 3 MB) from *Menu Management*. It's tagged from its label, preferred over stock photos, and automatically applied to existing dishes that had no photo and to future dishes with similar names. Uploaded files live in `data/uploads/` and are served from `/api/uploads/…`.
-- Dishes with no match fall back to an emoji card.
+Requires Node.js 20+.
 
-Unsplash photos are free to use under the Unsplash licence. The MessMap repository has no licence file, so confirm you may reuse its images before publishing (or replace them with your own, keeping the filenames).
+```bash
+npm install
+cp .env.example .env.local   # set APP_SECRET to a long random string
+npm run dev                   # http://localhost:3000
+npm test                      # run the test suite
+npm run build && npm start    # production build
+npm run seed                  # clear local data; it re-seeds on next start
+```
 
-## Configuration
+**Deploying (e.g. Vercel):** import the repository, set the `APP_SECRET` environment variable, deploy. No database setup is needed for the demo.
 
-Copy `.env.example` to `.env.local` and set `APP_SECRET` (signs sessions and QR passes). Meal times, cutoffs, prices, rebates, QR rotation period and escalation hours are editable in **Admin → Mess Settings**. `npm run seed` clears the data so it re-seeds; there's also a reset button in settings.
+## 9. Testing
 
-> **Production note:** the JSON store is perfect for demos and a single server. On Vercel it lives in `/tmp` and resets on cold starts — move `lib/db.ts` to Postgres/Supabase for real deployments.
+`npm test` runs 26 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
+- QR: live token accepted; previous window accepted, older rejected; tampered, forged, malformed tokens rejected; pass reset invalidates old codes.
+- Scanning: correct charge linked to the scan, duplicate blocked, plan covers meal, insufficient balance and cancelled meals rejected, no scans outside meal hours.
+- Cutoffs and rebates: locked after cutoff, rebate credited and reversed, idempotent cancel, no rebate for pay-per-meal.
+- Disputes: one per charge, can't dispute others' or non-meal transactions.
+- Escalation after 48 h only for unresolved tickets; forecast buffer; shopping-list maths; crowd window inside serving hours; finance identity; photo matching; password hashing.
+
+## 10. Security
+
+- Passwords hashed with scrypt + per-user salt; sessions are HMAC-signed, `httpOnly`, `SameSite=Lax` cookies.
+- Every server action re-checks the user's role on the server; students can only act on their own data.
+- QR passes are signed and short-lived; duplicate scans are blocked and audited.
+- Inputs validated on the server (amounts, dates, star ratings, quantities, leftover ≤ prepared, file type and size for uploads).
+- Secrets come from `APP_SECRET` (never committed; `.env*.local` and `data/` are git-ignored). Without it, production uses a random per-process secret rather than a known default.
+
+## 11. Assumptions and limitations
+
+- **Payments are simulated** — no real gateway; plug Razorpay/UPI into `topUpAction` / `buyPlanAction`.
+- **Storage is a JSON file**, fine for a demo or one server. On serverless hosts (e.g. Vercel) it lives in `/tmp`, so data and uploaded photos reset on cold starts and may differ between instances. Move `lib/db.ts` to Postgres/Supabase for production.
+- All times are IST (UTC+05:30). One mess hall, four meals a day.
+- Demo data is generated; crowd and forecast numbers come from that synthetic history.
+- "AI insights" are transparent rules and a weighted-average forecast, not a trained model.
+- **Dish photos:** 28 come from the [MessMap](https://github.com/SupreethJS/MessMap) reference project (its repository has no licence file); 18 (`u_*` files) are from Unsplash under the Unsplash licence. Replace them with your own if needed, keeping the filenames.
+
+## 12. Live application
+
+_Deployment link to be added._

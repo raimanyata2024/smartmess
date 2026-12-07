@@ -1,6 +1,20 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 
-export const APP_SECRET = process.env.APP_SECRET || "smartmess-dev-secret-change-me";
+/**
+ * Signs sessions and QR passes. Set APP_SECRET in production. Without it, production
+ * falls back to a random per-process secret (never a guessable constant): secure,
+ * but logins and passes reset on restart. Local dev uses a fixed value for convenience.
+ */
+function resolveSecret(): string {
+  if (process.env.APP_SECRET) return process.env.APP_SECRET;
+  if (process.env.NODE_ENV === "production") {
+    console.warn("[smartmess] APP_SECRET is not set; using a random secret. Sessions will reset on restart.");
+    return randomBytes(32).toString("hex");
+  }
+  return "smartmess-local-dev-only";
+}
+
+export const APP_SECRET = resolveSecret();
 
 export function id(prefix = ""): string {
   return prefix + randomBytes(6).toString("hex");
