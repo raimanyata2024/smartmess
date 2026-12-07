@@ -60,9 +60,14 @@ lib/
 components/             shell (sidebar/header), charts, student/admin interactive widgets
 ```
 
-## Dish images
+## Dish photo library
 
-The food photos in `public/images/dishes/` are reused from the [MessMap](https://github.com/SupreethJS/MessMap) reference project (`public/images/dishes`). That repository has no licence file, so confirm you're allowed to use them before publishing; otherwise replace them with your own photos (keep the same filenames, or edit the `IMAGES` map in `lib/seed.ts`). Dishes without a photo fall back to an emoji card.
+- **46 photos** in `public/images/dishes/`, each tagged by what it actually shows (`lib/image-library.ts`): 28 menu-chart photos from the [MessMap](https://github.com/SupreethJS/MessMap) reference project and 18 real photos from Unsplash (files prefixed `u_`).
+- **Auto-match:** when an admin adds a dish, the name is matched against the tags (e.g. "Kadai Paneer & Butter Naan" → paneer tikka, "Vada Pav" → pav bhaji). The add-dish form previews the match live and lets you pick another photo from the library.
+- **Uploads grow the library:** admins can upload a JPG/PNG/WebP (≤ 3 MB) from *Menu Management*. It's tagged from its label, preferred over stock photos, and automatically applied to existing dishes that had no photo and to future dishes with similar names. Uploaded files live in `data/uploads/` and are served from `/api/uploads/…`.
+- Dishes with no match fall back to an emoji card.
+
+Unsplash photos are free to use under the Unsplash licence. The MessMap repository has no licence file, so confirm you may reuse its images before publishing (or replace them with your own, keeping the filenames).
 
 ## Configuration
 

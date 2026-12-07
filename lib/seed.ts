@@ -1,6 +1,7 @@
 import type { DB, Dish, InventoryItem, Slot, User, Txn, Scan, Settings } from "./types";
 import { SLOTS } from "./types";
 import { hashPassword, id } from "./crypto";
+import { PHOTO_LIBRARY, matchPhoto } from "./image-library";
 import { addDays, dateKey, hm, isoAt, minutesOfDay, today, weekday } from "./time";
 
 /* Deterministic PRNG so every fresh install gets the same demo history. */
@@ -96,6 +97,7 @@ const IMAGES: Record<string, string> = {
 for (const d of DISHES) {
   const f = IMAGES[d.id.replace("dish_", "")];
   if (f) d.image = `/images/dishes/${f}.jpg`;
+  else d.image = matchPhoto(d.name, PHOTO_LIBRARY)?.url;
 }
 
 /** Weekly rotation [breakfast, lunch, snacks, dinner] indexed by weekday (0 = Sunday). */

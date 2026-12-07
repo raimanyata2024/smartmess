@@ -200,4 +200,6 @@ export interface DB {
   foodRecords: FoodRecord[];
   expenses: Expense[];
   audit: AuditEntry[];
+  /** photos uploaded by the admin; added to the library for future matching */
+  photos?: { url: string; label: string; tags: string[]; source: "upload" }[];
 }

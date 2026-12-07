@@ -9,6 +9,11 @@ import {
   audit, cutoffPassed, nextComplaintCode, notify, passToken, performScan, raiseDispute, setMealChoice,
 } from "@/lib/logic";
 import { addDays, today } from "@/lib/time";
+import { allPhotos } from "@/lib/logic";
+import { matchPhoto, tagsFromName } from "@/lib/image-library";
+import { DATA_DIR, fillMissingPhotos } from "@/lib/db";
+import fs from "fs";
+import path from "path";
 import type { ComplaintCategory, ComplaintStatus, Expense, Slot } from "@/lib/types";
 import { SLOTS } from "@/lib/types";
 
@@ -292,16 +297,63 @@ export async function addDishAction(_: unknown, form: FormData): Promise<Result>
   const u = await requireUser(["admin"]);
   const name = String(form.get("name") || "").trim();
   if (!name) return { ok: false, message: "Dish name is required." };
+  // explicit pick from the gallery wins; otherwise auto-match a library photo by name
+  const picked = String(form.get("image") || "");
+  const known = allPhotos().some((p) => p.url === picked);
+  const image = (known ? picked : undefined) ?? matchPhoto(name, allPhotos())?.url;
   mutate((d) => {
     d.dishes.push({
       id: id("dish_"), name, description: String(form.get("description") || "").trim(),
       veg: form.get("veg") !== "nonveg", kcal: Number(form.get("kcal") || 0), protein: Number(form.get("protein") || 0),
-      emoji: String(form.get("emoji") || "🍽️").trim() || "🍽️", ingredients: [],
+      emoji: String(form.get("emoji") || "🍽️").trim() || "🍽️", image, ingredients: [],
     });
-    audit(d, u.name, "dish.create", name);
+    audit(d, u.name, "dish.create", `${name}${image ? ` (photo ${image})` : ""}`);
   });
   revalidateAll();
-  return { ok: true, message: `${name} added to the dish library.` };
+  return { ok: true, message: image ? `${name} added with a matching photo.` : `${name} added — no matching photo, upload one from the dish library.` };
+}
+
+export async function setDishImageAction(dishId: string, url: string | null): Promise<Result> {
+  const u = await requireUser(["admin"]);
+  if (url && !allPhotos().some((p) => p.url === url)) return { ok: false, message: "Unknown photo." };
+  const r = mutate((d) => {
+    const dish = d.dishes.find((x) => x.id === dishId);
+    if (!dish) return { ok: false, message: "Dish not found." };
+    dish.image = url ?? undefined;
+    audit(d, u.name, "dish.photo", `${dish.name} → ${url ?? "emoji"}`);
+    return { ok: true, message: url ? `Photo updated for ${dish.name}.` : `${dish.name} now shows its emoji.` };
+  });
+  revalidateAll();
+  return r;
+}
+
+const MAX_UPLOAD = 3 * 1024 * 1024;
+const MIME_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** Saves a new photo into the library (and optionally onto a dish). Future dishes with similar names get it automatically. */
+export async function uploadPhotoAction(form: FormData): Promise<Result> {
+  const u = await requireUser(["admin"]);
+  const file = form.get("file");
+  if (!(file instanceof File) || !file.size) return { ok: false, message: "Choose an image file." };
+  const ext = MIME_EXT[file.type];
+  if (!ext) return { ok: false, message: "Use a JPG, PNG or WebP image." };
+  if (file.size > MAX_UPLOAD) return { ok: false, message: "Image must be under 3 MB." };
+  const label = String(form.get("label") || "").trim() || file.name.replace(/\.[^.]+$/, "");
+  const dishId = String(form.get("dishId") || "");
+  const dir = path.join(DATA_DIR, "uploads");
+  fs.mkdirSync(dir, { recursive: true });
+  const fname = `${id("p_")}.${ext}`;
+  fs.writeFileSync(path.join(dir, fname), Buffer.from(await file.arrayBuffer()));
+  const url = `/api/uploads/${fname}`;
+  mutate((d) => {
+    (d.photos ||= []).unshift({ url, label, tags: tagsFromName(label), source: "upload" });
+    const dish = dishId ? d.dishes.find((x) => x.id === dishId) : undefined;
+    if (dish) dish.image = url;
+    fillMissingPhotos(d); // dishes that had no photo may match the new upload
+    audit(d, u.name, "photo.upload", `${label}${dish ? ` → ${dish.name}` : ""}`);
+  });
+  revalidateAll();
+  return { ok: true, message: `Photo “${label}” added to the library.` };
 }
 
 export async function foodRecordAction(date: string, slot: Slot, preparedKg: number, leftoverKg: number): Promise<Result> {

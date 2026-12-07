@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { avgRating } from "@/lib/logic";
+import { allPhotos, avgRating } from "@/lib/logic";
+import { DishPhotoButton, UploadPhotoForm } from "@/components/photo-picker";
 import { addDays, prettyDate, today } from "@/lib/time";
 import { Card, CardHeader, PageHeader, Badge } from "@/components/ui";
 import { AddDishButton, MenuCell } from "@/components/admin";
@@ -12,10 +13,11 @@ export default async function Menus() {
   const d = db();
   const t = today();
   const days = Array.from({ length: 7 }, (_, i) => addDays(t, i));
+  const photos = allPhotos();
   const dishes = d.dishes.map((x) => ({ id: x.id, name: x.name, emoji: x.emoji }));
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Menu planning" title="7-Day Rolling Menu" subtitle="Change any slot — all students get a notification instantly." right={<AddDishButton />} />
+      <PageHeader eyebrow="Menu planning" title="7-Day Rolling Menu" subtitle="Change any slot — all students get a notification instantly." right={<AddDishButton photos={photos} />} />
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[900px]">
           <thead className="border-b bg-muted/40"><tr><th className="table-head">Day</th>{SLOTS.map((s) => <th key={s} className="table-head">{cap(s)}</th>)}</tr></thead>
@@ -40,10 +42,26 @@ export default async function Menus() {
               {x.image ? <img src={x.image} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover object-[center_30%]" /> : <span className="text-3xl">{x.emoji}</span>}
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold">{x.name}</p>
-                <p className="text-[11px] text-muted-foreground">{x.veg ? "Veg" : "Non-veg"} • {x.kcal} kcal • ★ {avgRating(x.id)} • {x.ingredients.length} ingredients</p>
+                <p className="text-[11px] text-muted-foreground">{x.veg ? "Veg" : "Non-veg"} • {x.kcal} kcal • ★ {avgRating(x.id)}</p>
+                <DishPhotoButton dishId={x.id} name={x.name} current={x.image} photos={photos} />
               </div>
             </div>
           ))}
+        </div>
+      </Card>
+      <Card>
+        <CardHeader title={`Photo library (${photos.length})`} subtitle="New dishes automatically get the best-matching photo by name. Upload your own to grow the library." />
+        <div className="grid gap-5 p-5 pt-1 lg:grid-cols-[1fr_320px]">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-7">
+            {photos.map((p) => (
+              <figure key={p.url} className="relative overflow-hidden rounded-xl border" title={p.tags.join(", ")}>
+                <img src={p.url} alt={p.label} className="aspect-square w-full object-cover object-[center_30%]" />
+                <figcaption className="truncate px-1.5 py-1 text-[10px] font-semibold">{p.label}</figcaption>
+                {p.source === "upload" && <span className="absolute left-1 top-1 rounded bg-emerald-500 px-1 text-[9px] font-black text-white">YOURS</span>}
+              </figure>
+            ))}
+          </div>
+          <UploadPhotoForm />
         </div>
       </Card>
     </div>

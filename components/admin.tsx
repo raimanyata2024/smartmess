@@ -11,6 +11,8 @@ import {
   setMenuAction, settingsAction, stockAction, updateComplaintAction,
 } from "@/app/actions";
 import type { ComplaintStatus, Expense, Slot } from "@/lib/types";
+import type { Photo } from "@/lib/image-library";
+import { AutoPhotoField } from "./photo-picker";
 
 type ScanRes = Awaited<ReturnType<typeof scanAction>>;
 
@@ -141,17 +143,19 @@ function useFormToast(state: { ok: boolean; message: string } | null) {
   }, [state]);
 }
 
-export function AddDishButton() {
+export function AddDishButton({ photos }: { photos: Photo[] }) {
   const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
   const [state, action, pending] = useActionState(addDishAction, null);
   useFormToast(state);
-  useEffect(() => { if (state?.ok) setOpen(false); }, [state]);
+  useEffect(() => { if (state?.ok) { setOpen(false); setName(""); } }, [state]);
   return (
     <>
       <button className={btn.primary} onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Add dish</button>
       <Modal open={open} onClose={() => setOpen(false)} title="Add a dish to the library">
         <form action={action} className="grid grid-cols-2 gap-3">
-          <div className="col-span-2"><label className="label">Name</label><input name="name" className="input" required /></div>
+          <div className="col-span-2"><label className="label">Name</label><input name="name" value={name} onChange={(e) => setName(e.target.value)} className="input" required placeholder="e.g. Hyderabadi Chicken Biryani" /></div>
+          <AutoPhotoField name={name} photos={photos} />
           <div className="col-span-2"><label className="label">Description</label><textarea name="description" className="input h-20" /></div>
           <div><label className="label">Emoji</label><input name="emoji" className="input" defaultValue="🍽️" /></div>
           <div><label className="label">Type</label><select name="veg" className="input"><option value="veg">Veg</option><option value="nonveg">Non-veg</option></select></div>

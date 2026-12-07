@@ -2,8 +2,9 @@ import fs from "fs";
 import path from "path";
 import type { DB } from "./types";
 import { buildSeed } from "./seed";
+import { PHOTO_LIBRARY, matchPhoto } from "./image-library";
 
-const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/smartmess" : path.join(process.cwd(), "data"));
+export const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/smartmess" : path.join(process.cwd(), "data"));
 const FILE = path.join(DATA_DIR, "db.json");
 const VERSION = 2;
 
@@ -24,8 +25,24 @@ function load(): DB {
     db = buildSeed();
     persist(db);
   }
+  if (fillMissingPhotos(db)) persist(db);
   g.__smartmessDb = db;
   return db;
+}
+
+/** Gives every dish without a photo the best library match (uploads first). Returns true if anything changed. */
+export function fillMissingPhotos(db: DB): boolean {
+  const photos = [...(db.photos ?? []), ...PHOTO_LIBRARY];
+  let changed = false;
+  for (const dish of db.dishes) {
+    if (dish.image) continue;
+    const m = matchPhoto(dish.name, photos);
+    if (m) {
+      dish.image = m.url;
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 function persist(db: DB) {

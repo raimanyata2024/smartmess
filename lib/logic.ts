@@ -3,6 +3,7 @@ import { hmac, id, safeEqual, APP_SECRET } from "./crypto";
 import { addDays, dateKey, hm, hoursSince, minutesOfDay, monthKey, today, weekday, fmtHM } from "./time";
 import type { DB, Dish, Notification, Scan, Slot, User } from "./types";
 import { SLOTS } from "./types";
+import { PHOTO_LIBRARY, type Photo } from "./image-library";
 
 /* ───────────────────────── helpers ───────────────────────── */
 
@@ -37,6 +38,11 @@ export function notificationsFor(u: User) {
   return db().notifications.filter(
     (n) => n.userId === u.id || n.userId === "all" || n.userId === `role:${u.role}`,
   );
+}
+
+/** Admin uploads first, so a mess's own photo wins over a stock one for the same dish. */
+export function allPhotos(): Photo[] {
+  return [...(db().photos ?? []), ...PHOTO_LIBRARY];
 }
 
 /* ───────────────────────── slot timing ───────────────────────── */
