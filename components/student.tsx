@@ -90,7 +90,7 @@ export function MovingQR({ name, rollNo, hostel, room, plan, wallet, todayStatus
         </div>
         <div className="mt-4">
           <div className="flex items-center justify-between text-xs font-semibold">
-            <span className="flex items-center gap-1.5 text-emerald-500"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> LIVE • {new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+            <span className="flex items-center gap-1.5 text-emerald-500"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> LIVE{token ? ` • ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Kolkata" })}` : ""}</span>
             <span>New code in <b className="tabular-nums">{secs}s</b></span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">

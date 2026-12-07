@@ -1,6 +1,6 @@
 # SmartMess — Smart & Transparent Campus Mess Management
 
-**Live application:** _deployment link to be added_ · **Vertical:** Campus
+**Live application:** https://smartmess-two.vercel.app · **Vertical:** Campus
 
 SmartMess is a working mess-management system for college hostels. Students eat with a rotating QR pass that can't be shared, pay by monthly plan or per meal, see exactly why every rupee was charged, and know when the mess is quiet. Managers get headcount forecasts, a ready-made shopping list, inventory, wastage tracking and an auditable ledger, and every student can see where the money goes.
 
@@ -151,4 +151,6 @@ npm run seed                  # clear local data; it re-seeds on next start
 
 ## 12. Live application
 
-_Deployment link to be added._
+**https://smartmess-two.vercel.app** (hosted on Vercel)
+
+Open `/login` and use the one-click demo buttons (Student — Wallet, Student — Monthly, Mess Admin, Warden). The deployed demo resets its data when the server restarts.
