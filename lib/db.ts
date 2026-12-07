@@ -1,0 +1,58 @@
+import fs from "fs";
+import path from "path";
+import type { DB } from "./types";
+import { buildSeed } from "./seed";
+
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/smartmess" : path.join(process.cwd(), "data"));
+const FILE = path.join(DATA_DIR, "db.json");
+const VERSION = 1;
+
+const g = globalThis as unknown as { __smartmessDb?: DB };
+
+function load(): DB {
+  if (g.__smartmessDb) return g.__smartmessDb;
+  let db: DB | undefined;
+  try {
+    if (fs.existsSync(FILE)) {
+      db = JSON.parse(fs.readFileSync(FILE, "utf8")) as DB;
+      if (db.version !== VERSION) db = undefined;
+    }
+  } catch {
+    db = undefined;
+  }
+  if (!db) {
+    db = buildSeed();
+    persist(db);
+  }
+  g.__smartmessDb = db;
+  return db;
+}
+
+function persist(db: DB) {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tmp = FILE + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(db));
+    fs.renameSync(tmp, FILE);
+  } catch (e) {
+    console.warn("[smartmess] could not persist data store:", (e as Error).message);
+  }
+}
+
+/** Read-only snapshot of the store. */
+export function db(): DB {
+  return load();
+}
+
+/** Run a mutation and persist it. Node runs this synchronously, so writes never interleave. */
+export function mutate<T>(fn: (db: DB) => T): T {
+  const d = load();
+  const out = fn(d);
+  persist(d);
+  return out;
+}
+
+export function resetDb() {
+  g.__smartmessDb = buildSeed();
+  persist(g.__smartmessDb);
+}
