@@ -5,7 +5,7 @@ import { buildSeed } from "./seed";
 
 const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/smartmess" : path.join(process.cwd(), "data"));
 const FILE = path.join(DATA_DIR, "db.json");
-const VERSION = 1;
+const VERSION = 2;
 
 const g = globalThis as unknown as { __smartmessDb?: DB };
 

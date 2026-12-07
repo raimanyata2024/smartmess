@@ -84,10 +84,16 @@ export const btn = {
   sm: "!px-3 !py-1.5 !text-xs",
 };
 
-export function DishArt({ emoji, veg, className }: { emoji: string; veg: boolean; className?: string }) {
+export function DishArt({ emoji, veg, image, alt, className }: { emoji: string; veg: boolean; image?: string; alt?: string; className?: string }) {
   return (
     <div className={cn("relative grid place-items-center overflow-hidden rounded-xl", veg ? "bg-gradient-to-br from-emerald-500/25 via-amber-300/20 to-amber-500/30" : "bg-gradient-to-br from-rose-500/25 via-orange-400/20 to-amber-500/30", className)}>
-      <span className="text-5xl drop-shadow-lg">{emoji}</span>
+      {image ? (
+        // photos have a printed label along the bottom edge, so anchor the crop near the top
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image} alt={alt ?? ""} className="absolute inset-0 h-full w-full object-cover object-[center_30%]" />
+      ) : (
+        <span className="text-5xl drop-shadow-lg">{emoji}</span>
+      )}
       <span className={cn("absolute left-2 top-2 grid h-4 w-4 place-items-center rounded-sm border-2 bg-white", veg ? "border-emerald-600" : "border-rose-600")}>
         <span className={cn("h-1.5 w-1.5 rounded-full", veg ? "bg-emerald-600" : "bg-rose-600")} />
       </span>

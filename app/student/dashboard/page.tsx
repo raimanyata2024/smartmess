@@ -56,7 +56,7 @@ export default async function StudentDashboard() {
       {nextMenu.dish && (
         <Card className="relative overflow-hidden border-slate-800 bg-slate-900 text-white dark:bg-slate-900">
           <div className="absolute inset-y-0 right-0 hidden w-1/2 md:block">
-            <DishArt emoji={nextMenu.dish.emoji} veg={nextMenu.dish.veg} className="h-full w-full rounded-none opacity-60 [&>span:first-child]:text-[9rem]" />
+            <DishArt emoji={nextMenu.dish.emoji} veg={nextMenu.dish.veg} image={nextMenu.dish.image} alt={nextMenu.dish.name} className="h-full w-full rounded-none opacity-80 [&>span:first-child]:text-[9rem]" />
             <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/60 to-transparent" />
           </div>
           <div className="relative p-6 sm:p-8 md:max-w-[65%]">

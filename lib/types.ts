@@ -47,6 +47,8 @@ export interface Dish {
   kcal: number;
   protein: number;
   emoji: string;
+  /** photo under /public, e.g. /images/dishes/idli.jpg */
+  image?: string;
   /** grams (or ml / pieces, matching the inventory unit) of each item per plate */
   ingredients: { itemId: string; perPlate: number }[];
 }

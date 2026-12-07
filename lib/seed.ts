@@ -59,31 +59,44 @@ const DISHES: Dish[] = [
   D("idli", "Idli with Sambar & Chutney", "🍚", true, 140, 6, "Soft steamed rice cakes with drumstick sambar and coconut chutney.", [["rice", 0.08], ["dal", 0.03], ["veg", 0.03], ["oil", 0.005]]),
   D("dosa", "Crispy Masala Dosa", "🥞", true, 240, 7, "Thin fermented crepe with tempered potato masala and chutneys.", [["rice", 0.09], ["dal", 0.02], ["potato", 0.08], ["oil", 0.015], ["onion", 0.02]]),
   D("poha", "Kanda Poha", "🍛", true, 210, 5, "Flattened rice tossed with onion, peanuts, curry leaves and lemon.", [["rice", 0.07], ["onion", 0.03], ["oil", 0.01], ["potato", 0.03]]),
-  D("upma", "Rava Upma", "🥣", true, 220, 6, "Roasted semolina cooked with vegetables and tempering.", [["rava", 0.08], ["veg", 0.04], ["oil", 0.012], ["onion", 0.02]]),
+  D("upma", "Ven Pongal with Sambar", "🥣", true, 230, 7, "Soft rice-moong pongal tempered with pepper, cumin, cashew and ghee.", [["rava", 0.08], ["veg", 0.04], ["oil", 0.012], ["onion", 0.02]]),
   D("paratha", "Aloo Paratha with Curd", "🫓", true, 320, 8, "Whole-wheat flatbread stuffed with spiced potato, served with curd.", [["atta", 0.1], ["potato", 0.08], ["curd", 0.06], ["oil", 0.012]]),
   D("poori", "Poori with Potato Sagu", "🫓", true, 340, 7, "Puffed fried bread with a mild potato curry.", [["atta", 0.09], ["potato", 0.08], ["oil", 0.025]]),
-  D("eggbhurji", "Egg Bhurji & Toast", "🍳", false, 280, 16, "Spiced scrambled eggs with onion and tomato.", [["eggs", 2], ["onion", 0.03], ["tomato", 0.03], ["oil", 0.008]]),
+  D("eggbhurji", "Upma with Boiled Eggs", "🍳", false, 300, 16, "Vegetable rava upma served with two masala boiled eggs.", [["eggs", 2], ["onion", 0.03], ["tomato", 0.03], ["oil", 0.008]]),
   D("rice_sambar", "Steamed Rice + Sambar + Poriyal", "🍛", true, 380, 11, "Rice with lentil-vegetable sambar and a dry vegetable side.", [["rice", 0.14], ["dal", 0.04], ["veg", 0.08], ["oil", 0.01]]),
-  D("rajma", "Rajma Chawal", "🍲", true, 420, 15, "Kidney bean curry slow-cooked in onion-tomato gravy with rice.", [["rice", 0.13], ["dal", 0.06], ["onion", 0.03], ["tomato", 0.04], ["oil", 0.01]]),
+  D("rajma", "Dal Tadka & Steamed Rice", "🍲", true, 400, 14, "Yellow dal with garlic-cumin tempering over steamed rice.", [["rice", 0.13], ["dal", 0.06], ["onion", 0.03], ["tomato", 0.04], ["oil", 0.01]]),
   D("chole", "Chole with Jeera Rice", "🍲", true, 430, 14, "Punjabi chickpea curry with cumin rice.", [["rice", 0.12], ["chana", 0.07], ["onion", 0.03], ["tomato", 0.04], ["oil", 0.012]]),
   D("biryani", "Chicken Dum Biryani", "🍗", false, 540, 32, "Layered basmati and marinated chicken with raita.", [["rice", 0.15], ["chicken", 0.14], ["onion", 0.05], ["curd", 0.05], ["oil", 0.02]]),
-  D("vegbiryani", "Veg Biryani with Raita", "🍛", true, 450, 10, "Fragrant basmati with vegetables and whole spices.", [["rice", 0.15], ["veg", 0.1], ["curd", 0.05], ["oil", 0.015]]),
+  D("vegbiryani", "Vegetable Pulav with Raita", "🍛", true, 420, 10, "Basmati cooked with peas, carrots, beans and whole spices.", [["rice", 0.15], ["veg", 0.1], ["curd", 0.05], ["oil", 0.015]]),
   D("dal_rice", "Dal Tadka, Rice & Roti", "🍛", true, 410, 14, "Yellow dal with garlic tempering, rice and two rotis.", [["rice", 0.1], ["atta", 0.06], ["dal", 0.06], ["oil", 0.01]]),
   D("curdrice", "Curd Rice & Pickle", "🥣", true, 260, 9, "Cool tempered curd rice with pomegranate and pickle.", [["rice", 0.1], ["curd", 0.12], ["oil", 0.004]]),
   D("chickencurry", "Chicken Curry & Rice", "🍗", false, 470, 28, "Home-style chicken curry with steamed rice and roti.", [["rice", 0.12], ["chicken", 0.13], ["onion", 0.05], ["tomato", 0.04], ["oil", 0.015]]),
   D("samosa", "Samosa & Masala Chai", "🥟", true, 260, 5, "Crisp pastry with spiced potato and peas, with tea.", [["atta", 0.04], ["potato", 0.06], ["oil", 0.02], ["tea", 0.003], ["milk", 0.08], ["sugar", 0.01]]),
   D("bonda", "Aloo Bonda & Coffee", "🧆", true, 230, 4, "Besan-coated potato fritters with filter coffee.", [["besan", 0.04], ["potato", 0.06], ["oil", 0.02], ["milk", 0.08], ["sugar", 0.01]]),
-  D("pakora", "Onion Pakoda & Tea", "🧅", true, 220, 4, "Crispy onion fritters with ginger tea.", [["besan", 0.05], ["onion", 0.06], ["oil", 0.02], ["tea", 0.003], ["milk", 0.08]]),
-  D("sandwich", "Veg Grilled Sandwich", "🥪", true, 240, 7, "Grilled sandwich with vegetables and mint chutney.", [["veg", 0.05], ["potato", 0.04], ["oil", 0.005]]),
+  D("pakora", "Masala Corn Chaat & Tea", "🌽", true, 200, 5, "Sweet corn tossed with onion, lemon and chaat masala, with ginger tea.", [["besan", 0.05], ["onion", 0.06], ["oil", 0.02], ["tea", 0.003], ["milk", 0.08]]),
+  D("sandwich", "Veg Cutlet & Ketchup", "🥔", true, 240, 6, "Crisp shallow-fried potato and vegetable cutlets.", [["veg", 0.05], ["potato", 0.04], ["oil", 0.005]]),
   D("chicken65", "Chicken 65 & Tea", "🍗", false, 340, 26, "Kashmiri chilli chicken bites with curry leaves.", [["chicken", 0.1], ["oil", 0.02], ["tea", 0.003], ["milk", 0.08]]),
   D("paneer", "Paneer Butter Masala & Naan", "🧀", true, 460, 19, "Paneer in tomato-cashew gravy with soft naan.", [["paneer", 0.08], ["atta", 0.1], ["tomato", 0.06], ["milk", 0.03], ["oil", 0.015]]),
   D("chapati_dal", "Chapati, Dal & Mix Veg", "🫓", true, 380, 13, "Three chapatis with dal and seasonal mixed vegetables.", [["atta", 0.1], ["dal", 0.05], ["veg", 0.08], ["oil", 0.01]]),
   D("eggcurry", "Egg Curry & Rice", "🥚", false, 430, 18, "Boiled eggs in onion-tomato masala with rice.", [["eggs", 2], ["rice", 0.12], ["onion", 0.04], ["tomato", 0.04], ["oil", 0.012]]),
   D("friedrice", "Veg Fried Rice & Manchurian", "🍜", true, 450, 9, "Wok-tossed rice with vegetable manchurian.", [["rice", 0.13], ["veg", 0.1], ["oil", 0.02]]),
-  D("aloo_gobi", "Roti, Aloo Gobi & Dal", "🥘", true, 400, 12, "Rotis with dry aloo-gobi and dal fry.", [["atta", 0.1], ["potato", 0.06], ["veg", 0.06], ["dal", 0.04], ["oil", 0.012]]),
-  D("khichdi", "Masala Khichdi & Kadhi", "🍲", true, 360, 12, "Comforting rice-lentil khichdi with besan kadhi.", [["rice", 0.09], ["dal", 0.05], ["besan", 0.02], ["curd", 0.06], ["oil", 0.01]]),
+  D("aloo_gobi", "Roti & Mixed Vegetable Curry", "🥘", true, 390, 11, "Phulkas with a home-style mixed vegetable curry.", [["atta", 0.1], ["potato", 0.06], ["veg", 0.06], ["dal", 0.04], ["oil", 0.012]]),
+  D("khichdi", "Dal Khichdi & Kadhi", "🍲", true, 360, 12, "Comforting rice-lentil khichdi with besan kadhi.", [["rice", 0.09], ["dal", 0.05], ["besan", 0.02], ["curd", 0.06], ["oil", 0.01]]),
   D("gulab", "Gulab Jamun (Sweet)", "🍡", true, 280, 5, "Saturday dessert — soft dumplings in cardamom syrup.", [["milk", 0.05], ["sugar", 0.04], ["oil", 0.01]]),
 ];
+
+/** Dish photos (from the MessMap reference project's public/images/dishes). */
+const IMAGES: Record<string, string> = {
+  idli: "idli", dosa: "masala_dosa", poha: "poha", upma: "pongal", paratha: "aloo_paratha", poori: "poori",
+  eggbhurji: "upma", rice_sambar: "rice_sambar", rajma: "dal_rice", chole: "chole", biryani: "chicken_biryani",
+  vegbiryani: "veg_pulav", dal_rice: "dal_rice", curdrice: "curd_rice", chickencurry: "chicken_curry", samosa: "samosa",
+  bonda: "aloo_bonda", pakora: "corn_chat", sandwich: "veg_cutlet", chicken65: "chicken_65", paneer: "paneer_naan",
+  chapati_dal: "chapati_dal", eggcurry: "egg_curry", friedrice: "veg_fried_rice", aloo_gobi: "aloo_gobhi", khichdi: "dal_rice",
+};
+for (const d of DISHES) {
+  const f = IMAGES[d.id.replace("dish_", "")];
+  if (f) d.image = `/images/dishes/${f}.jpg`;
+}
 
 /** Weekly rotation [breakfast, lunch, snacks, dinner] indexed by weekday (0 = Sunday). */
 const ROTATION: string[][] = [
@@ -231,7 +244,7 @@ export function buildSeed(): DB {
         served++;
         if (rand() < 0.22) {
           const dishId = dishFor(date, slot);
-          const base = dishId === "dish_upma" ? 2.6 : dishId === "dish_khichdi" ? 3.0 : 4.2;
+          const base = dishId === "dish_sandwich" ? 2.6 : dishId === "dish_khichdi" ? 3.0 : 4.2;
           const stars = Math.max(1, Math.min(5, Math.round(base + (rand() - 0.5) * 2)));
           ratings.push({ id: id("r_"), userId: s.id, date, slot, dishId, stars, comment: stars >= 4 ? pick(["Tasty and hot!", "Loved it", "Good portion size", "Well seasoned"]) : stars <= 2 ? pick(["Too oily", "Served cold", "Bland today", "Undercooked"]) : undefined, at: isoAt(date, m + 25) });
         }
@@ -298,7 +311,7 @@ export function buildSeed(): DB {
   ];
 
   return {
-    version: 1,
+    version: 2,
     users,
     settings,
     dishes: DISHES,

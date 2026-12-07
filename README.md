@@ -60,6 +60,10 @@ lib/
 components/             shell (sidebar/header), charts, student/admin interactive widgets
 ```
 
+## Dish images
+
+The food photos in `public/images/dishes/` are reused from the [MessMap](https://github.com/SupreethJS/MessMap) reference project (`public/images/dishes`). That repository has no licence file, so confirm you're allowed to use them before publishing; otherwise replace them with your own photos (keep the same filenames, or edit the `IMAGES` map in `lib/seed.ts`). Dishes without a photo fall back to an emoji card.
+
 ## Configuration
 
 Copy `.env.example` to `.env.local` and set `APP_SECRET` (signs sessions and QR passes). Meal times, cutoffs, prices, rebates, QR rotation period and escalation hours are editable in **Admin → Mess Settings**. `npm run seed` clears the data so it re-seeds; there's also a reset button in settings.

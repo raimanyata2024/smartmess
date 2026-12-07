@@ -37,7 +37,7 @@ export default async function Menus() {
         <div className="grid gap-3 p-5 pt-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {d.dishes.map((x) => (
             <div key={x.id} className="flex items-center gap-3 rounded-xl border p-3">
-              <span className="text-3xl">{x.emoji}</span>
+              {x.image ? <img src={x.image} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover object-[center_30%]" /> : <span className="text-3xl">{x.emoji}</span>}
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold">{x.name}</p>
                 <p className="text-[11px] text-muted-foreground">{x.veg ? "Veg" : "Non-veg"} • {x.kcal} kcal • ★ {avgRating(x.id)} • {x.ingredients.length} ingredients</p>

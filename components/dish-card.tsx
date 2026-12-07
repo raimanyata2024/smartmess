@@ -5,7 +5,7 @@ import { cap } from "@/lib/utils";
 export function DishCard({ dish, slot, time, rating, special, children }: { dish: Dish; slot: Slot; time: string; rating: number; special?: boolean; children?: React.ReactNode }) {
   return (
     <div className="card flex flex-col overflow-hidden">
-      <DishArt emoji={dish.emoji} veg={dish.veg} className="h-32 rounded-none" />
+      <DishArt emoji={dish.emoji} veg={dish.veg} image={dish.image} alt={dish.name} className="h-40 rounded-none" />
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center gap-2">
           <Badge tone={dish.veg ? "green" : "red"}>{dish.veg ? "Veg" : "Non-veg"}</Badge>

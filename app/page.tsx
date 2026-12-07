@@ -92,7 +92,7 @@ export default async function Landing() {
           <div className="relative mx-auto w-full max-w-md">
             {nextDish && (
               <div className="card overflow-hidden">
-                <DishArt emoji={nextDish.emoji} veg={nextDish.veg} className="h-64 rounded-none [&>span:first-child]:text-8xl" />
+                <DishArt emoji={nextDish.emoji} veg={nextDish.veg} image={nextDish.image} alt={nextDish.name} className="h-64 rounded-none [&>span:first-child]:text-8xl" />
                 <div className="p-5">
                   <p className="eyebrow">{cap(next.slot)} • ★ {avgRating(nextDish.id)}</p>
                   <h3 className="mt-1 text-xl font-black">{nextDish.name}</h3>
