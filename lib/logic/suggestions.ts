@@ -62,7 +62,10 @@ export function smartSuggestions(u: User, now = new Date()) {
   for (const m of skips) {
     const day = DAY_NAMES[weekday(m.date)];
     items.push({
-      kind: "skip", tone: "amber", date: m.date, slot: m.slot,
+      kind: "skip",
+      tone: "amber",
+      date: m.date,
+      slot: m.slot,
       title: `Skip ${day} ${m.slot}?`,
       detail: `You didn't eat ${m.slot} on any of the last ${m.of} ${FULL_DAYS[weekday(m.date)]}. Cancel before ${fmtHM(slotTimes(m.slot).cutoff)} on ${prettyDate(m.date)} ${monthly ? `to get ${rs(s.skipRebate[m.slot])} back` : "so less food is cooked"}.`,
     });
@@ -94,10 +97,17 @@ function walletForecast(u: User, upcoming: Upcoming[], t: string): Suggestion {
     if (running < 0 && !runsOut) runsOut = m.date;
   }
   expected = Math.round(expected);
-  if (!runsOut) return { kind: "topup", tone: "green", title: "Wallet covers your next 7 days", detail: `Expected spend at your usual pattern: about ${rs(expected)} of your ${rs(u.wallet)}.` };
+  if (!runsOut)
+    return {
+      kind: "topup",
+      tone: "green",
+      title: "Wallet covers your next 7 days",
+      detail: `Expected spend at your usual pattern: about ${rs(expected)} of your ${rs(u.wallet)}.`,
+    };
   const need = Math.ceil((expected - u.wallet) / 100) * 100;
   return {
-    kind: "topup", tone: runsOut <= addDays(t, 2) ? "red" : "amber",
+    kind: "topup",
+    tone: runsOut <= addDays(t, 2) ? "red" : "amber",
     title: `Balance may run out by ${prettyDate(runsOut)}`,
     detail: `At your usual pattern you'll spend about ${rs(expected)} in the next 7 days and you have ${rs(u.wallet)}. Top up about ${rs(need)}.`,
   };
@@ -111,16 +121,38 @@ function planAdvice(u: User, monthly: boolean, t: string): Suggestion | null {
   const eaten = scansOf(u.id).filter((x) => x.date >= from && x.date < t);
   if (eaten.length < 10) return null;
   const perMeal = Math.round((eaten.reduce((sum, x) => sum + s.mealPrices[x.slot], 0) * 30) / 28);
-  const rebates = d.txns.filter((x) => x.userId === u.id && x.type === "rebate" && x.at.slice(0, 10) >= from).reduce((sum, x) => sum + x.amount, 0);
+  const rebates = d.txns
+    .filter((x) => x.userId === u.id && x.type === "rebate" && x.at.slice(0, 10) >= from)
+    .reduce((sum, x) => sum + x.amount, 0);
   const planNet = s.monthlyPlanPrice - Math.round((rebates * 30) / 28);
   if (monthly) {
     return perMeal >= planNet
-      ? { kind: "plan", tone: "green", title: `Your plan saves you about ${rs(perMeal - planNet)} a month`, detail: `Your last 4 weeks (${eaten.length} meals) would cost ${rs(perMeal)}/month pay-per-meal vs ${rs(planNet)} on the plan after rebates.` }
-      : { kind: "plan", tone: "amber", title: `Pay-per-meal would save you about ${rs(planNet - perMeal)} a month`, detail: `You ate ${eaten.length} meals in 4 weeks — ${rs(perMeal)}/month at meal prices vs ${rs(planNet)} on the plan after rebates.` };
+      ? {
+          kind: "plan",
+          tone: "green",
+          title: `Your plan saves you about ${rs(perMeal - planNet)} a month`,
+          detail: `Your last 4 weeks (${eaten.length} meals) would cost ${rs(perMeal)}/month pay-per-meal vs ${rs(planNet)} on the plan after rebates.`,
+        }
+      : {
+          kind: "plan",
+          tone: "amber",
+          title: `Pay-per-meal would save you about ${rs(planNet - perMeal)} a month`,
+          detail: `You ate ${eaten.length} meals in 4 weeks — ${rs(perMeal)}/month at meal prices vs ${rs(planNet)} on the plan after rebates.`,
+        };
   }
   return perMeal > s.monthlyPlanPrice
-    ? { kind: "plan", tone: "amber", title: `A monthly plan would save you about ${rs(perMeal - s.monthlyPlanPrice)}`, detail: `You ate ${eaten.length} meals in 4 weeks — about ${rs(perMeal)}/month pay-per-meal vs ${rs(s.monthlyPlanPrice)} for the plan.` }
-    : { kind: "plan", tone: "green", title: "Pay-per-meal is the cheaper option for you", detail: `About ${rs(perMeal)}/month at your pace (${eaten.length} meals in 4 weeks) vs ${rs(s.monthlyPlanPrice)} for the plan.` };
+    ? {
+        kind: "plan",
+        tone: "amber",
+        title: `A monthly plan would save you about ${rs(perMeal - s.monthlyPlanPrice)}`,
+        detail: `You ate ${eaten.length} meals in 4 weeks — about ${rs(perMeal)}/month pay-per-meal vs ${rs(s.monthlyPlanPrice)} for the plan.`,
+      }
+    : {
+        kind: "plan",
+        tone: "green",
+        title: "Pay-per-meal is the cheaper option for you",
+        detail: `About ${rs(perMeal)}/month at your pace (${eaten.length} meals in 4 weeks) vs ${rs(s.monthlyPlanPrice)} for the plan.`,
+      };
 }
 
 /** 2. An upcoming dish the student rated badly, at a meal they normally attend. */
@@ -131,7 +163,10 @@ function badDishAhead(u: User, upcoming: (Upcoming & { canCancel: boolean })[], 
     const last = d.ratings.filter((r) => r.userId === u.id && r.dishId === dishId).at(-1);
     if (dishId && last && last.stars <= 2) {
       return {
-        kind: "dish", tone: "amber", date: m.date, slot: m.slot,
+        kind: "dish",
+        tone: "amber",
+        date: m.date,
+        slot: m.slot,
         title: `${dishById(d, dishId).name} is on ${DAY_NAMES[weekday(m.date)]} ${m.slot}`,
         detail: `You rated it ${last.stars}★ last time. Skip it before the cutoff if you plan to eat out.`,
       };

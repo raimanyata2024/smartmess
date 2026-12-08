@@ -21,15 +21,39 @@ export default async function PassPage() {
       : `${cap(next.slot)} ${next.serving ? "serving now" : `opens ${fmtSlotTime(cfg.start)}`} • ${hasActivePlan(u) ? "covered by plan" : `₹${d.settings.mealPrices[next.slot]} from wallet`}`;
   return (
     <div>
-      <PageHeader eyebrow="Digital identity" title="Your Moving QR Meal Pass" subtitle={`The code changes every ${d.settings.qrWindowSeconds} seconds and is signed for you only — a shared screenshot stops working within a minute.`} />
+      <PageHeader
+        eyebrow="Digital identity"
+        title="Your Moving QR Meal Pass"
+        subtitle={`The code changes every ${d.settings.qrWindowSeconds} seconds and is signed for you only — a shared screenshot stops working within a minute.`}
+      />
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,420px)_1fr]">
-        <MovingQR name={u.name} rollNo={u.rollNo ?? ""} hostel={u.hostel ?? ""} room={u.room ?? ""} plan={u.plan} wallet={u.wallet} todayStatus={status} />
+        <MovingQR
+          name={u.name}
+          rollNo={u.rollNo ?? ""}
+          hostel={u.hostel ?? ""}
+          room={u.room ?? ""}
+          plan={u.plan}
+          wallet={u.wallet}
+          todayStatus={status}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           {[
-            { icon: Timer, t: `Rotates every ${d.settings.qrWindowSeconds}s`, b: "Each code carries a time window. The scanner rejects anything older than one window." },
-            { icon: Fingerprint, t: "Signed for you", b: "HMAC signature uses a secret unique to your account, so codes can't be forged or edited." },
+            {
+              icon: Timer,
+              t: `Rotates every ${d.settings.qrWindowSeconds}s`,
+              b: "Each code carries a time window. The scanner rejects anything older than one window.",
+            },
+            {
+              icon: Fingerprint,
+              t: "Signed for you",
+              b: "HMAC signature uses a secret unique to your account, so codes can't be forged or edited.",
+            },
             { icon: Ban, t: "One meal, one scan", b: "A second scan for the same meal is blocked as a duplicate and logged for audit." },
-            { icon: ShieldCheck, t: "Lost your phone?", b: "Reset your pass — every other device showing your code becomes invalid instantly." },
+            {
+              icon: ShieldCheck,
+              t: "Lost your phone?",
+              b: "Reset your pass — every other device showing your code becomes invalid instantly.",
+            },
           ].map(({ icon: Icon, t, b }) => (
             <Card key={t} className="p-5">
               <Icon className="h-6 w-6 text-amber-500" />

@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   qrWindowSeconds: 30,
 };
 
+// prettier-ignore
 export const INVENTORY: InventoryItem[] = [
   { id: "inv_rice", name: "Basmati / Sona Rice", unit: "kg", qty: 140, minQty: 80, costPerUnit: 62, category: "Grains" },
   { id: "inv_atta", name: "Wheat Atta", unit: "kg", qty: 95, minQty: 60, costPerUnit: 38, category: "Grains" },
@@ -52,10 +53,17 @@ export const INVENTORY: InventoryItem[] = [
 /** [id, name, emoji, veg, kcal, protein (g), description, [stock item, kg or units per plate][]] */
 type DishRow = [string, string, string, boolean, number, number, string, [string, number][]];
 const toDish = ([idx, name, emoji, veg, kcal, protein, description, ingredients]: DishRow): Dish => ({
-  id: "dish_" + idx, name, emoji, veg, kcal, protein, description,
+  id: "dish_" + idx,
+  name,
+  emoji,
+  veg,
+  kcal,
+  protein,
+  description,
   ingredients: ingredients.map(([itemId, perPlate]) => ({ itemId: "inv_" + itemId, perPlate })),
 });
 
+// prettier-ignore
 const DISH_ROWS: DishRow[] = [
   ["idli", "Idli with Sambar & Chutney", "🍚", true, 140, 6, "Soft steamed rice cakes with drumstick sambar and coconut chutney.", [["rice", 0.08], ["dal", 0.03], ["veg", 0.03], ["oil", 0.005]]],
   ["dosa", "Crispy Masala Dosa", "🥞", true, 240, 7, "Thin fermented crepe with tempered potato masala and chutneys.", [["rice", 0.09], ["dal", 0.02], ["potato", 0.08], ["oil", 0.015], ["onion", 0.02]]],
@@ -89,6 +97,7 @@ const DISH_ROWS: DishRow[] = [
 export const DISHES: Dish[] = DISH_ROWS.map(toDish);
 
 /** Each seeded dish gets a hand-checked photo; new dishes are matched by name. */
+// prettier-ignore
 const IMAGES: Record<string, keyof typeof PHOTOS> = {
   idli: "idli", dosa: "masala_dosa", poha: "poha", upma: "pongal", paratha: "aloo_paratha", poori: "poori",
   eggbhurji: "pongal", rice_sambar: "thali", rajma: "dal_rice", chole: "chole", biryani: "chicken_biryani",
@@ -103,6 +112,7 @@ for (const d of DISHES) {
 }
 
 /** Weekly rotation [breakfast, lunch, snacks, dinner] indexed by weekday (0 = Sunday). */
+// prettier-ignore
 export const ROTATION: string[][] = [
   ["poori", "biryani", "chicken65", "paneer"],
   ["idli", "rice_sambar", "samosa", "chapati_dal"],
@@ -113,5 +123,7 @@ export const ROTATION: string[][] = [
   ["eggbhurji", "vegbiryani", "samosa", "khichdi"],
 ];
 
+// prettier-ignore
 export const FIRST = ["Aarav", "Priya", "Rohan", "Ananya", "Vikram", "Sneha", "Karthik", "Meera", "Arjun", "Divya", "Rahul", "Ishita", "Nikhil", "Pooja", "Siddharth", "Kavya", "Aditya", "Riya", "Varun", "Neha", "Harsh", "Tanvi", "Manish", "Shreya", "Yash", "Aditi", "Kunal", "Nandini", "Pranav", "Sakshi", "Gautam", "Lakshmi", "Omkar", "Bhavana", "Tejas", "Pallavi", "Abhishek", "Swati", "Rajat", "Kritika"];
+// prettier-ignore
 export const LAST = ["Sharma", "Iyer", "Reddy", "Nair", "Kulkarni", "Patel", "Gupta", "Menon", "Rao", "Joshi", "Das", "Hegde", "Singh", "Bhat", "Verma"];

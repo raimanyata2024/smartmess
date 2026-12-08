@@ -89,7 +89,9 @@ export function crowdProfile(slot: Slot, days = 28, bucket = 10) {
   const worst = buckets.reduce((a, b) => (b.sameDay > a.sameDay ? b : a), buckets[0]);
   const live = d.scans.filter((s) => s.date === t && s.slot === slot && Date.now() - new Date(s.at).getTime() < bucket * 60_000).length;
   return {
-    slot, buckets, max,
+    slot,
+    buckets,
+    max,
     best: { from: best.min, to: best.min + bucket, level: best.sameDay },
     peak: { from: worst.min, to: worst.min + bucket, level: worst.sameDay },
     live,

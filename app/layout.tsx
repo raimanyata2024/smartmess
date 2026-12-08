@@ -4,7 +4,8 @@ import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
   title: "SmartMess • Smart & Transparent Campus Mess",
-  description: "Rotating QR meal passes, flexible plans & wallet, crowd insights, complaints with escalation, inventory and a transparent mess ledger.",
+  description:
+    "Rotating QR meal passes, flexible plans & wallet, crowd insights, complaints with escalation, inventory and a transparent mess ledger.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

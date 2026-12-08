@@ -29,7 +29,8 @@ export function checkRegistration(i: { name: string; email: string; password: st
 }
 
 export function checkTopUp(amount: unknown): string | null {
-  if (!finite(amount) || !Number.isInteger(amount) || amount < 50 || amount > 10000) return "Top-up must be a whole amount between ₹50 and ₹10,000.";
+  if (!finite(amount) || !Number.isInteger(amount) || amount < 50 || amount > 10000)
+    return "Top-up must be a whole amount between ₹50 and ₹10,000.";
   return null;
 }
 
@@ -61,7 +62,8 @@ export function checkComplaint(category: unknown, title: string, body: string): 
 export function checkFoodRecord(date: unknown, slot: unknown, preparedKg: unknown, leftoverKg: unknown): string | null {
   const meal = checkMealChoice(date, slot);
   if (meal) return meal;
-  if (!finite(preparedKg) || !finite(leftoverKg) || preparedKg <= 0 || leftoverKg < 0 || preparedKg > 2000) return "Quantities must be positive numbers.";
+  if (!finite(preparedKg) || !finite(leftoverKg) || preparedKg <= 0 || leftoverKg < 0 || preparedKg > 2000)
+    return "Quantities must be positive numbers.";
   if (leftoverKg > preparedKg) return "Leftover can't exceed prepared quantity.";
   return null;
 }
@@ -107,7 +109,10 @@ export function checkBroadcast(title: string, body: string): string | null {
 }
 
 /** Parse the settings form. Returns the new settings or the first problem found; never half-applies. */
-export function parseSettings(get: (key: string) => string, current: Settings): { ok: true; value: Settings } | { ok: false; message: string } {
+export function parseSettings(
+  get: (key: string) => string,
+  current: Settings,
+): { ok: true; value: Settings } | { ok: false; message: string } {
   const next: Settings = structuredClone(current);
   const num = (key: string, min: number, max: number, label: string): number | string => {
     const raw = get(key).trim();

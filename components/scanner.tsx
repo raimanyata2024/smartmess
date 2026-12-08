@@ -29,7 +29,12 @@ function useQrCamera(on: boolean, onCode: (text: string) => void, onFail: () => 
       const s = new Html5Qrcode("qr-reader");
       reader = s as unknown as QrReader;
       try {
-        await s.start({ facingMode: "environment" }, { fps: 10, qrbox: 240 }, (text) => handler.current(text), () => {});
+        await s.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: 240 },
+          (text) => handler.current(text),
+          () => {},
+        );
       } catch (e) {
         toast.error("Camera unavailable: " + (e as Error).message);
         fail.current();
@@ -37,7 +42,10 @@ function useQrCamera(on: boolean, onCode: (text: string) => void, onFail: () => 
     })();
     return () => {
       cancelled = true;
-      reader?.stop().then(() => reader?.clear()).catch(() => {});
+      reader
+        ?.stop()
+        .then(() => reader?.clear())
+        .catch(() => {});
     };
   }, [on]);
 }
@@ -51,19 +59,22 @@ export function Scanner({ slots, defaultSlot }: { slots: Slot[]; defaultSlot: Sl
   const [busy, setBusy] = useState(false);
   const lastRef = useRef<{ t: string; at: number }>({ t: "", at: 0 });
 
-  const submit = useCallback(async (t: string) => {
-    if (!t.trim() || busy) return;
-    // ignore the same code being read repeatedly by the camera
-    if (lastRef.current.t === t && Date.now() - lastRef.current.at < 4000) return;
-    lastRef.current = { t, at: Date.now() };
-    setBusy(true);
-    const r = await scanAction(t.trim(), gate, (slot || undefined) as Slot | undefined);
-    setBusy(false);
-    setResult(r);
-    if (r.ok) toast.success(`${r.student?.name} — enjoy your ${r.slot}!`);
-    else toast.error(r.reason);
-    setToken("");
-  }, [busy, gate, slot]);
+  const submit = useCallback(
+    async (t: string) => {
+      if (!t.trim() || busy) return;
+      // ignore the same code being read repeatedly by the camera
+      if (lastRef.current.t === t && Date.now() - lastRef.current.at < 4000) return;
+      lastRef.current = { t, at: Date.now() };
+      setBusy(true);
+      const r = await scanAction(t.trim(), gate, (slot || undefined) as Slot | undefined);
+      setBusy(false);
+      setResult(r);
+      if (r.ok) toast.success(`${r.student?.name} — enjoy your ${r.slot}!`);
+      else toast.error(r.reason);
+      setToken("");
+    },
+    [busy, gate, slot],
+  );
 
   useQrCamera(camOn, submit, () => setCamOn(false));
 
@@ -72,14 +83,27 @@ export function Scanner({ slots, defaultSlot }: { slots: Slot[]; defaultSlot: Sl
       <div className="card p-5">
         <div className="flex flex-wrap items-center gap-2">
           <select value={gate} onChange={(e) => setGate(e.target.value)} className="input !w-auto" aria-label="Gate">
-            <option>Gate 1</option><option>Gate 2</option>
+            <option>Gate 1</option>
+            <option>Gate 2</option>
           </select>
           <select value={slot} onChange={(e) => setSlot(e.target.value)} className="input !w-auto" aria-label="Meal">
             <option value="">Auto-detect meal</option>
-            {slots.map((s) => <option key={s} value={s}>{s}</option>)}
+            {slots.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
           </select>
           <button onClick={() => setCamOn((v) => !v)} className={cn(camOn ? btn.danger : btn.green, "ml-auto")}>
-            {camOn ? <><CameraOff className="h-4 w-4" /> Stop camera</> : <><Camera className="h-4 w-4" /> Start camera</>}
+            {camOn ? (
+              <>
+                <CameraOff className="h-4 w-4" /> Stop camera
+              </>
+            ) : (
+              <>
+                <Camera className="h-4 w-4" /> Start camera
+              </>
+            )}
           </button>
         </div>
         <div className={cn("mt-4 overflow-hidden rounded-2xl border bg-slate-950", !camOn && "hidden")}>
@@ -87,12 +111,32 @@ export function Scanner({ slots, defaultSlot }: { slots: Slot[]; defaultSlot: Sl
         </div>
         {!camOn && (
           <div className="mt-4 grid aspect-video place-items-center rounded-2xl border border-dashed bg-muted/30 text-center text-sm text-muted-foreground">
-            <div><ScanLine className="mx-auto mb-2 h-10 w-10 text-amber-500" />Start the camera and point it at a student&apos;s live pass<br />or paste the token below (demo).</div>
+            <div>
+              <ScanLine className="mx-auto mb-2 h-10 w-10 text-amber-500" />
+              Start the camera and point it at a student&apos;s live pass
+              <br />
+              or paste the token below (demo).
+            </div>
           </div>
         )}
-        <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); lastRef.current = { t: "", at: 0 }; submit(token); }}>
-          <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="SM1.… or SMG.… (paste a student or guest token)" aria-label="Pass token" className="input font-mono text-xs" />
-          <button disabled={busy} className={btn.primary}>Verify</button>
+        <form
+          className="mt-4 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            lastRef.current = { t: "", at: 0 };
+            submit(token);
+          }}
+        >
+          <input
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            placeholder="SM1.… or SMG.… (paste a student or guest token)"
+            aria-label="Pass token"
+            className="input font-mono text-xs"
+          />
+          <button disabled={busy} className={btn.primary}>
+            Verify
+          </button>
         </form>
       </div>
       <ScanResultCard result={result} />
@@ -109,17 +153,30 @@ function scanDetail(r: ScanRes): string {
 /** Big green ALLOW / red DENY panel, readable from across the counter. */
 function ScanResultCard({ result }: { result: ScanRes | null }) {
   return (
-    <div aria-live="polite" className={cn("card grid min-h-[320px] place-items-center p-6 text-center transition", result?.ok && "border-emerald-500 bg-emerald-500/10", result && !result.ok && "border-rose-500 bg-rose-500/10")}>
+    <div
+      aria-live="polite"
+      className={cn(
+        "card grid min-h-[320px] place-items-center p-6 text-center transition",
+        result?.ok && "border-emerald-500 bg-emerald-500/10",
+        result && !result.ok && "border-rose-500 bg-rose-500/10",
+      )}
+    >
       {!result ? (
         <p className="text-sm text-muted-foreground">Scan result appears here.</p>
       ) : (
         <div>
-          {result.ok ? <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-500" /> : <XCircle className="mx-auto h-20 w-20 text-rose-500" />}
+          {result.ok ? (
+            <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-500" />
+          ) : (
+            <XCircle className="mx-auto h-20 w-20 text-rose-500" />
+          )}
           <p className={cn("mt-3 text-3xl font-black", result.ok ? "text-emerald-500" : "text-rose-500")}>{result.ok ? "ALLOW" : "DENY"}</p>
           {result.student && (
             <>
               <p className="mt-3 text-xl font-black">{result.student.name}</p>
-              <p className="text-sm text-muted-foreground">{result.student.rollNo} • {result.student.hostel} • Room {result.student.room}</p>
+              <p className="text-sm text-muted-foreground">
+                {result.student.rollNo} • {result.student.hostel} • Room {result.student.room}
+              </p>
             </>
           )}
           <p className="mt-3 text-sm font-semibold">{scanDetail(result)}</p>

@@ -26,7 +26,10 @@ type Attempt = { model: string; thinking: "minimal" | "low" | null; delayMs: num
 type Outcome = { ok: true; text: string } | { ok: false; status: number; detail: string };
 
 async function callOnce(key: string, a: Attempt, payload: Record<string, unknown>, ms: number): Promise<Outcome> {
-  const generationConfig = { ...(payload.generationConfig as object), ...(a.thinking ? { thinkingConfig: { thinkingLevel: a.thinking } } : {}) };
+  const generationConfig = {
+    ...(payload.generationConfig as object),
+    ...(a.thinking ? { thinkingConfig: { thinkingLevel: a.thinking } } : {}),
+  };
   const res = await fetch(`${API}/${encodeURIComponent(a.model)}:generateContent`, {
     method: "POST",
     signal: AbortSignal.timeout(ms),
@@ -36,7 +39,11 @@ async function callOnce(key: string, a: Attempt, payload: Record<string, unknown
   });
   if (!res.ok) return { ok: false, status: res.status, detail: (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200) };
   const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
-  const text = data.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? "").join("") ?? "";
+  const text =
+    data.candidates?.[0]?.content?.parts
+      ?.filter((p) => !p.thought)
+      .map((p) => p.text ?? "")
+      .join("") ?? "";
   return { ok: true, text };
 }
 

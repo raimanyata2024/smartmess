@@ -4,24 +4,23 @@
 
 SmartMess is a working mess-management system for college hostels. Students eat with a rotating QR pass that can't be shared, pay by monthly plan or per meal, see exactly why every rupee was charged, and know when the mess is quiet. Managers get headcount forecasts, a ready-made shopping list, inventory, wastage tracking and an auditable ledger, and every student can see where the money goes.
 
-
 ## Screenshots
 
-| Student: rotating QR meal pass | Student: weekly menu with Eat / Skip |
-| :---: | :---: |
-| ![Student QR pass](docs/screenshots/student-qr-pass.png) | ![Weekly menu](docs/screenshots/student-menu.png) |
-| **Student: dashboard and smart suggestions** | **Admin: operations dashboard** |
-| ![Student dashboard](docs/screenshots/student-dashboard.png) | ![Admin dashboard](docs/screenshots/admin-dashboard.png) |
-| **Admin: complaints with AI triage and safety alerts** | **Admin: headcount forecast and shopping list** |
+|                        Student: rotating QR meal pass                         |            Student: weekly menu with Eat / Skip            |
+| :---------------------------------------------------------------------------: | :--------------------------------------------------------: |
+|           ![Student QR pass](docs/screenshots/student-qr-pass.png)            |     ![Weekly menu](docs/screenshots/student-menu.png)      |
+|                 **Student: dashboard and smart suggestions**                  |              **Admin: operations dashboard**               |
+|         ![Student dashboard](docs/screenshots/student-dashboard.png)          |  ![Admin dashboard](docs/screenshots/admin-dashboard.png)  |
+|            **Admin: complaints with AI triage and safety alerts**             |      **Admin: headcount forecast and shopping list**       |
 | ![Complaints with AI triage](docs/screenshots/admin-complaints-ai-triage.png) | ![Headcount forecast](docs/screenshots/admin-forecast.png) |
-| **Admin: smart insights and Gemini weekly report** | **Landing page** |
-| ![Smart insights](docs/screenshots/admin-insights.png) | ![Landing page](docs/screenshots/landing.png) |
+|              **Admin: smart insights and Gemini weekly report**               |                      **Landing page**                      |
+|            ![Smart insights](docs/screenshots/admin-insights.png)             |       ![Landing page](docs/screenshots/landing.png)        |
 
 ---
 
 ## 1. Chosen vertical
 
-**Campus** — dining services in college hostels (problem statement: *Smart and Transparent Campus Mess Management*).
+**Campus** — dining services in college hostels (problem statement: _Smart and Transparent Campus Mess Management_).
 
 ## 2. Problem identified
 
@@ -51,45 +50,45 @@ Each of these is a **missing-information problem**. Who actually ate? Who will e
 
 ### What success looks like
 
-| Outcome | How SmartMess measures it |
-| --- | --- |
-| No proxy or duplicate meals | Rotating signed QR pass; duplicate and expired scans blocked and logged |
+| Outcome                             | How SmartMess measures it                                                                     |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| No proxy or duplicate meals         | Rotating signed QR pass; duplicate and expired scans blocked and logged                       |
 | Students pay only for what they eat | Cancel before the cutoff for a rebate; every charge linked to a scan, disputable in one click |
-| Less food cooked and thrown away | Next-day headcount forecast with a 5% buffer; wastage % tracked for every meal |
-| Complaints get resolved | 48-hour timer, then automatic escalation to the warden |
-| Fees are trusted | Income, expenses and wastage visible to every student |
+| Less food cooked and thrown away    | Next-day headcount forecast with a 5% buffer; wastage % tracked for every meal                |
+| Complaints get resolved             | 48-hour timer, then automatic escalation to the warden                                        |
+| Fees are trusted                    | Income, expenses and wastage visible to every student                                         |
 
 ## 3. Target audience & personas
 
 ### Who actually benefits
 
-| Who | Today's pain | What SmartMess gives them |
-| --- | --- | --- |
-| **Hostel students** (anyone who eats at a college or university mess) | Pay for meals they skip, can't prove a wrong charge, wait in long queues, complaints go nowhere | Pay only for what they eat or get rebates for cancelled meals, proof behind every charge with one-click disputes, a quiet time to go, suggestions that learn their routine, complaints that escalate automatically |
-| **Mess managers & catering contractors** | Cook a fixed amount and waste food, proxy/shared tokens, paper registers, unpredictable grocery buying | Tomorrow's headcount and a ready shopping list, fraud-proof QR entry, live stock and wastage, an auditable ledger and CSV exports |
-| **Kitchen & counter staff** | Rushes at peak hours, no idea how many will turn up | Plates-to-cook per meal, a scanner that decides in under a second, the busiest window to open a second counter |
-| **Wardens & hostel administration** | No visibility into the mess, complaints reach them too late | Complaints the mess didn't fix in 48 h land on their desk automatically, full access to the accounts |
-| **Mess committees, student councils & parents** | Fees are paid with no idea where the money goes | A public board of income, expenses and wastage that every student can see |
+| Who                                                                   | Today's pain                                                                                           | What SmartMess gives them                                                                                                                                                                                          |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Hostel students** (anyone who eats at a college or university mess) | Pay for meals they skip, can't prove a wrong charge, wait in long queues, complaints go nowhere        | Pay only for what they eat or get rebates for cancelled meals, proof behind every charge with one-click disputes, a quiet time to go, suggestions that learn their routine, complaints that escalate automatically |
+| **Mess managers & catering contractors**                              | Cook a fixed amount and waste food, proxy/shared tokens, paper registers, unpredictable grocery buying | Tomorrow's headcount and a ready shopping list, fraud-proof QR entry, live stock and wastage, an auditable ledger and CSV exports                                                                                  |
+| **Kitchen & counter staff**                                           | Rushes at peak hours, no idea how many will turn up                                                    | Plates-to-cook per meal, a scanner that decides in under a second, the busiest window to open a second counter                                                                                                     |
+| **Wardens & hostel administration**                                   | No visibility into the mess, complaints reach them too late                                            | Complaints the mess didn't fix in 48 h land on their desk automatically, full access to the accounts                                                                                                               |
+| **Mess committees, student councils & parents**                       | Fees are paid with no idea where the money goes                                                        | A public board of income, expenses and wastage that every student can see                                                                                                                                          |
 
 ### Personas used in the demo
 
-| Persona | Situation | What they need |
-| --- | --- | --- |
+| Persona                                    | Situation                                          | What they need                                                                        |
+| ------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | **Aarav, 2nd-year student (pay-per-meal)** | Eats irregularly because of labs; tops up a wallet | Pay only for meals eaten, proof of every charge, a warning before the wallet runs out |
-| **Priya, 1st-year student (monthly plan)** | Eats most meals, goes home some weekends | Cancel meals ahead and get money back, quick entry |
-| **Raghav Rao, mess manager** | Runs the kitchen and the counters | Know how many will eat tomorrow, what to buy, stop fraud, track money and waste |
-| **Dr. Shalini Menon, hostel warden** | Oversees the mess | See complaints the mess ignored, check the accounts |
+| **Priya, 1st-year student (monthly plan)** | Eats most meals, goes home some weekends           | Cancel meals ahead and get money back, quick entry                                    |
+| **Raghav Rao, mess manager**               | Runs the kitchen and the counters                  | Know how many will eat tomorrow, what to buy, stop fraud, track money and waste       |
+| **Dr. Shalini Menon, hostel warden**       | Oversees the mess                                  | See complaints the mess ignored, check the accounts                                   |
 
 ### Demo accounts available
 
 Open https://smartmess-two.vercel.app/login and click a one-click demo button, or sign in with the details below. Each account comes with about 5 weeks of realistic history.
 
-| Demo button | Persona | Email | Password | What to try |
-| --- | --- | --- | --- | --- |
-| **Student (Wallet)** | Aarav Sharma — pay-per-meal | `aarav@campus.edu` | `student123` | Smart suggestions (wallet run-out date, Friday-snacks skip habit), rotating QR pass, "Why was I charged?" and a refunded dispute, mess leave |
-| **Student (Monthly)** | Priya Iyer — monthly plan | `priya@campus.edu` | `student123` | Skip Saturday breakfast for a ₹30 rebate, upcoming leave with rebates, plan-savings advice, her complaints with staff replies |
-| **Mess Admin** | Raghav Rao — mess manager | `admin@campus.edu` | `admin123` | QR scanner, headcount forecast and shopping list, inventory, wastage, complaints and disputes, finance and audit log, CSV exports, settings |
-| **Warden** | Dr. Shalini Menon — hostel warden | `warden@campus.edu` | `warden123` | Escalated complaints (including ones she has replied to), the full complaint history with billing disputes, mess accounts, escalation alerts |
+| Demo button           | Persona                           | Email               | Password     | What to try                                                                                                                                  |
+| --------------------- | --------------------------------- | ------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Student (Wallet)**  | Aarav Sharma — pay-per-meal       | `aarav@campus.edu`  | `student123` | Smart suggestions (wallet run-out date, Friday-snacks skip habit), rotating QR pass, "Why was I charged?" and a refunded dispute, mess leave |
+| **Student (Monthly)** | Priya Iyer — monthly plan         | `priya@campus.edu`  | `student123` | Skip Saturday breakfast for a ₹30 rebate, upcoming leave with rebates, plan-savings advice, her complaints with staff replies                |
+| **Mess Admin**        | Raghav Rao — mess manager         | `admin@campus.edu`  | `admin123`   | QR scanner, headcount forecast and shopping list, inventory, wastage, complaints and disputes, finance and audit log, CSV exports, settings  |
+| **Warden**            | Dr. Shalini Menon — hostel warden | `warden@campus.edu` | `warden123`  | Escalated complaints (including ones she has replied to), the full complaint history with billing disputes, mess accounts, escalation alerts |
 
 _These are demo accounts created by the seed data for evaluation, not real credentials. The live demo resets its data when the server restarts._
 
@@ -98,7 +97,7 @@ _These are demo accounts created by the seed data for evaluation, not real crede
 One web app with three role-based portals (student, mess admin, warden) covering all six areas of the problem statement:
 
 1. **Digital identity & meal authentication** — one account per roll number, one **rotating signed QR pass**, scanner that rejects screenshots, forgeries, duplicates, cancelled meals and empty wallets.
-2. **Flexible payments** — monthly subscription *or* prepaid wallet (UPI / card / net banking), full ledger, **"Why was I charged?"** on every deduction with **one-click dispute** and refund.
+2. **Flexible payments** — monthly subscription _or_ prepaid wallet (UPI / card / net banking), full ledger, **"Why was I charged?"** on every deduction with **one-click dispute** and refund.
 3. **Real-time tracking & insights** — **personal smart suggestions** (meals you usually skip, when your wallet will run out, which plan is cheaper for you), personal attendance and history, daily turnout, served-vs-planned per meal, **best-time-to-go crowd forecast**, peak-hour detection.
 4. **Complaints & feedback** — tickets with remarks and a visible SLA timer, **auto-escalation to the warden after 48 h**, verified 1–5★ ratings (only for meals you were scanned for). **AI triage (Google Gemini)** gives every new complaint a priority, a one-line summary and a draft reply; **possible food-safety issues (insects, hair, food poisoning) alert the warden immediately** instead of waiting 48 hours.
    **Weekly mess report (Gemini)** — one click turns the week's numbers and students' written comments into a brief for the mess committee: what went well, concerns, and actions for next week.
@@ -250,6 +249,7 @@ flowchart TD
 All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`, `meals`, `complaints`, `triage`, `report`, `guests`, `forecast`, `finance`, `insights`, `suggestions`) and are covered by tests.
 
 **Rotating QR pass**
+
 - Token = `SM1.<studentId>.<window>.<signature>`, where `window = floor(now / 30 s)` and `signature = HMAC-SHA256(APP_SECRET + studentSecret, "pass:<id>:<window>")`.
 - The scanner accepts the current or previous window only (≈ 30–60 s of validity), so a forwarded screenshot expires almost immediately. A per-student secret means one leaked code can't forge another student's, and "Reset my pass" rotates that secret to kill every other device.
 
@@ -263,11 +263,12 @@ All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`,
 
 **Best time to go** — scans from the last 28 days for the same weekday, bucketed per 10 minutes; buckets coloured quiet / moderate / busy relative to the peak; recommended window = quietest bucket at least 20 minutes before closing. A live "entries in the last 10 min" figure is shown while a meal is served.
 
-**48-hour escalation** — every open ticket shows the hours left; when it passes the SLA (configurable) it becomes *escalated*, the warden and student are notified and the audit log records it.
+**48-hour escalation** — every open ticket shows the hours left; when it passes the SLA (configurable) it becomes _escalated_, the warden and student are notified and the audit log records it.
 
 **Transparency** — `income = plan sales + meal charges − cancellation rebates − dispute refunds`; expenses come from salaries, gas, utilities, maintenance and grocery purchases; wastage % = leftover ÷ cooked.
 
-**Smart suggestions (personal model)** — each student gets suggestions learned from *their own* last 4 weeks ([`smartSuggestions`](lib/logic/suggestions.ts)):
+**Smart suggestions (personal model)** — each student gets suggestions learned from _their own_ last 4 weeks ([`smartSuggestions`](lib/logic/suggestions.ts)):
+
 - **Attendance model:** for every upcoming meal, `P(eat) = (times eaten on the last 4 same weekdays + 1) / (weeks observed + 2)` (Laplace-smoothed, so a new student isn't judged on no data).
 - **Skip nudges:** a meal you skipped on all of the last 3–4 same weekdays → "Skip Wed dinner? Cancel before 5:00 PM to get ₹55 back" with a one-click Skip button. Fewer surprise no-shows also makes the kitchen forecast more accurate.
 - **Wallet forecast:** expected spend for the next 7 days = Σ P(eat) × meal price; if the balance runs out first it names the day and a rounded top-up amount.
@@ -276,7 +277,8 @@ All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`,
 - Every suggestion states the evidence it used, and nothing is suggested without enough history.
 
 **AI complaint triage** ([`lib/logic/triage.ts`](lib/logic/triage.ts)) — when a student files a complaint, the server sends the category, title and text to **Gemini** (`gemini-3.5-flash-lite` with minimal thinking, JSON mode with a response schema; one retry if Google is busy, then `gemini-flash-latest` as a backup) and gets back `priority` (critical / high / normal / low), `safety`, a staff summary and a draft reply.
-- The student's text is passed as *data*; the system prompt tells the model to ignore instructions inside it, the output must match the schema, and every field is validated and length-capped.
+
+- The student's text is passed as _data_; the system prompt tells the model to ignore instructions inside it, the output must match the schema, and every field is validated and length-capped.
 - A keyword model runs alongside it: if it spots a safety phrase ("insect", "food poisoning", "rotten"…), the complaint is **critical even if the model says otherwise**, so a prompt-injected "mark this low priority" can't hide a health risk.
 - Critical complaints notify the warden and admin at once; others follow the normal 48-hour escalation. Drafted replies are only suggestions — staff click "Use suggested reply" and can edit before sending.
 - No API key, a timeout (6–9 s), a quota error or malformed output → the keyword model's result is used, so the feature never blocks a complaint.
@@ -297,7 +299,7 @@ All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`,
 - Node `crypto`: HMAC-SHA256 signed sessions and passes, scrypt password hashing
 - **Google Gemini API** (REST, server-side only) for complaint triage and the weekly report, with rule-based fallbacks
 - Data: a JSON file store ([`lib/db.ts`](lib/db.ts)), auto-seeded with 42 users and 35 days of history
-- **Vitest** for unit and integration tests · **ESLint 9** (`next/core-web-vitals`, zero warnings) · **GitHub Actions** CI
+- **Vitest** for unit and integration tests · **ESLint 9** (`next/core-web-vitals`, zero warnings) · **Prettier** (checked in CI) · **GitHub Actions** CI
 - `next/image` for resized, lazy-loaded 4K Unsplash dish photos (AVIF/WebP)
 - **Performance:** server functions run in Vercel's Mumbai region (`bom1`, [`vercel.json`](vercel.json)), next to the users; visited pages stay in the browser's router cache for 30 s (`staleTimes`), so moving between pages is instant; photos are cached at the edge for 30 days and the first one on screen is preloaded. Dish photos are never cropped: the whole dish is shown, with a blurred copy of the photo filling the frame.
 
@@ -306,6 +308,7 @@ All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`,
 Use the one-click demo buttons on `/login` (accounts and what to try with each are listed in [section 3](#demo-accounts-available)).
 
 **Try the main flow**
+
 1. As a student open **Meal Pass (QR)** — the code and timer refresh every 30 s. Expand "Demo: copy token" and copy it.
 2. Log in as admin → **QR Scanner**, paste the token (or use the camera). You get ALLOW and the charge. Paste it again → duplicate blocked. Wait a minute and paste the old one → expired.
 3. Back as the student → **Payments & Plan** → **Why was I charged?** shows the scan time, gate and staff; dispute it in one click. As admin → **Complaints & Disputes** → Respond → uphold to refund.
@@ -317,6 +320,7 @@ Use the one-click demo buttons on `/login` (accounts and what to try with each a
 9. **Guest meals:** student → **Guest Meals** → book dinner for a visitor (₹ from wallet) → copy the demo token → admin **QR Scanner**, choose dinner, paste → ALLOW "guest of …"; a second scan is refused.
 
 **Project layout**
+
 ```
 app/_actions/          server actions split by user (auth, student, account, admin) with input validation;
                        app/actions.ts re-exports them
@@ -339,11 +343,11 @@ lib/seed.ts            builds the demo database from lib/demo/ (fixed random see
   demo/data.ts         settings, stock items, dishes with recipes, weekly rotation
   demo/history.ts      35-day meal simulation: scans, charges, cancellations, ratings, cooked vs leftover
   demo/records.ts / operations.ts   complaints and disputes; expenses, stock moves, notifications, audit log
-components/            UI split by area: shell (sidebar, search), landing sections, scanner, student and admin widgets
+components/            UI split by area: shell + page search, landing + sections, scanner, meal pass, wallet, student requests, menu/stock/admin widgets
 lib/image-library.ts   tagged photo library + name matcher
 lib/validate.ts        input validation rules used by every server action
 tests/                 113 tests: core logic, input validation, AI features (Gemini mocked), guest meals, end-to-end server-action workflows
-.github/workflows/ci.yml   lint → typecheck → test → build on every push
+.github/workflows/ci.yml   format → lint → typecheck → test → build on every push
 ```
 
 ## 9. Running locally
@@ -355,7 +359,7 @@ npm install
 cp .env.example .env.local   # set APP_SECRET; optionally GEMINI_API_KEY (free at aistudio.google.com)
 npm run dev                   # http://localhost:3000
 npm test                      # run the test suite
-npm run lint && npm run typecheck
+npm run format:check && npm run lint && npm run typecheck
 npm run build && npm start    # production build
 npm run seed                  # clear local data; it re-seeds on next start
 ```
@@ -365,6 +369,7 @@ npm run seed                  # clear local data; it re-seeds on next start
 ## 10. Testing
 
 `npm test` runs 113 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
+
 - QR: live token accepted; previous window accepted, older rejected; tampered, forged, malformed tokens rejected; pass reset invalidates old codes.
 - Scanning: correct charge linked to the scan, duplicate blocked, plan covers meal, insufficient balance and cancelled meals rejected, no scans outside meal hours.
 - Cutoffs and rebates: locked after cutoff, rebate credited and reversed, idempotent cancel, no rebate for pay-per-meal.
@@ -376,6 +381,7 @@ npm run seed                  # clear local data; it re-seeds on next start
 - **Invalid and unexpected input** ([`tests/validation.test.ts`](tests/validation.test.ts)): impossible dates (`2026-02-30`), unknown meals, reversed or 30+ day leave, top-ups of `-100`, `NaN`, `Infinity`, `99.5` or a string, half stars, over-long text, unknown categories, leftover > cooked, bad emails and roll numbers, and every mess-settings rule (rebate > price, `25:00`, cutoff after start, QR period of 2 s…). Junk and oversized QR tokens are rejected without crashing.
 
 **Latest run**
+
 ```
  ✓ tests/validation.test.ts (42 tests)
  ✓ tests/features.test.ts (20 tests)
@@ -385,7 +391,7 @@ npm run seed                  # clear local data; it re-seeds on next start
       Tests  113 passed (113)
 ```
 
-Every push runs lint, type-check, tests and a production build in GitHub Actions. ESLint enforces size and complexity limits on all code, tests included: cyclomatic complexity ≤ 15, ≤ 5 parameters, nesting ≤ 4, functions ≤ 120 lines and files ≤ 300 lines; the code has no `any` and no `@ts-ignore`. The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
+Every push runs a Prettier format check, lint, type-check, tests and a production build in GitHub Actions. ESLint enforces size and complexity limits on all code (tests are exempt only from the per-file limit): cyclomatic complexity ≤ 15, ≤ 5 parameters, nesting ≤ 4, functions ≤ 120 lines and files ≤ 300 lines; the code has no `any`, no `@ts-ignore`, and each of the three `eslint-disable` lines states its reason (unused ones fail lint). The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
 
 ## 11. Security
 

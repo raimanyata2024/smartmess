@@ -15,8 +15,12 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <h1 className="mt-2 text-2xl font-black tracking-tight">We couldn&apos;t load this page</h1>
         <p className="mt-2 text-sm text-muted-foreground">Your data is safe. Try again, or go back to the home page.</p>
         <div className="mt-6 flex justify-center gap-3">
-          <button type="button" onClick={reset} className="rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950">Try again</button>
-          <Link href="/" className="rounded-xl border px-4 py-2.5 text-sm font-bold">Home</Link>
+          <button type="button" onClick={reset} className="rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950">
+            Try again
+          </button>
+          <Link href="/" className="rounded-xl border px-4 py-2.5 text-sm font-bold">
+            Home
+          </Link>
         </div>
       </div>
     </main>

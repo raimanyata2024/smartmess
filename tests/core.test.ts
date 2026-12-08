@@ -1,8 +1,18 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, mutate, resetDb } from "@/lib/db";
 import {
-  crowdProfile, eatProbability, finance, forecast, passToken, performScan, raiseDispute, runAutomations,
-  setMealChoice, shoppingList, smartSuggestions, verifyToken,
+  crowdProfile,
+  eatProbability,
+  finance,
+  forecast,
+  passToken,
+  performScan,
+  raiseDispute,
+  runAutomations,
+  setMealChoice,
+  shoppingList,
+  smartSuggestions,
+  verifyToken,
 } from "@/lib/logic";
 import { hashPassword, id, verifyPassword } from "@/lib/crypto";
 import { matchPhoto, PHOTO_LIBRARY } from "@/lib/image-library";
@@ -15,9 +25,18 @@ const NOW = new Date("2026-12-08T07:30:00Z");
 
 function addStudent(plan: "monthly" | "payg", wallet: number): User {
   const u: User = {
-    id: id("u_t"), name: `Test ${plan}`, email: `${id()}@test.edu`, passwordHash: "x", role: "student",
-    rollNo: id("R"), plan, planValidUntil: plan === "monthly" ? "2026-12-31" : undefined, wallet,
-    qrSecret: id(), diet: "veg", createdAt: NOW.toISOString(),
+    id: id("u_t"),
+    name: `Test ${plan}`,
+    email: `${id()}@test.edu`,
+    passwordHash: "x",
+    role: "student",
+    rollNo: id("R"),
+    plan,
+    planValidUntil: plan === "monthly" ? "2026-12-31" : undefined,
+    wallet,
+    qrSecret: id(),
+    diet: "veg",
+    createdAt: NOW.toISOString(),
   };
   mutate((d) => d.users.push(u));
   return u;
@@ -163,9 +182,42 @@ describe("48-hour escalation", () => {
     const fresh = new Date(NOW.getTime() - 2 * 3600_000).toISOString();
     mutate((d) => {
       d.complaints = [];
-      d.complaints.push({ id: "c_old", code: "C-900", userId: "u_s01", category: "hygiene", title: "Old", body: "x", status: "open", createdAt: old, updatedAt: old, remarks: [] });
-      d.complaints.push({ id: "c_new", code: "C-901", userId: "u_s01", category: "hygiene", title: "New", body: "x", status: "open", createdAt: fresh, updatedAt: fresh, remarks: [] });
-      d.complaints.push({ id: "c_done", code: "C-902", userId: "u_s01", category: "hygiene", title: "Done", body: "x", status: "resolved", createdAt: old, updatedAt: old, remarks: [] });
+      d.complaints.push({
+        id: "c_old",
+        code: "C-900",
+        userId: "u_s01",
+        category: "hygiene",
+        title: "Old",
+        body: "x",
+        status: "open",
+        createdAt: old,
+        updatedAt: old,
+        remarks: [],
+      });
+      d.complaints.push({
+        id: "c_new",
+        code: "C-901",
+        userId: "u_s01",
+        category: "hygiene",
+        title: "New",
+        body: "x",
+        status: "open",
+        createdAt: fresh,
+        updatedAt: fresh,
+        remarks: [],
+      });
+      d.complaints.push({
+        id: "c_done",
+        code: "C-902",
+        userId: "u_s01",
+        category: "hygiene",
+        title: "Done",
+        body: "x",
+        status: "resolved",
+        createdAt: old,
+        updatedAt: old,
+        remarks: [],
+      });
     });
     runAutomations();
     const s = (cid: string) => db().complaints.find((c) => c.id === cid)!.status;
@@ -258,7 +310,17 @@ describe("smart suggestions (personal model)", () => {
         const date = addDays(today(), -i);
         for (const slot of SLOTS) {
           if (skip(date, slot)) continue;
-          d.scans.push({ id: id("sc_"), userId: u.id, date, slot, at: isoAt(date, hm(d.settings.slots[slot].start) + 10), charge: 0, mode: "plan", scannedBy: "u_admin", gate: "Gate 1" });
+          d.scans.push({
+            id: id("sc_"),
+            userId: u.id,
+            date,
+            slot,
+            at: isoAt(date, hm(d.settings.slots[slot].start) + 10),
+            charge: 0,
+            mode: "plan",
+            scannedBy: "u_admin",
+            gate: "Gate 1",
+          });
         }
       }
     });

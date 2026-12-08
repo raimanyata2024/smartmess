@@ -1,10 +1,12 @@
 import { dirname } from "path";
 import { fileURLToPath } from "url";
 import { FlatCompat } from "@eslint/eslintrc";
+import prettier from "eslint-config-prettier";
 
 const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta.url)) });
 
 const config = [
+  { linterOptions: { reportUnusedDisableDirectives: "error" } },
   { ignores: [".next/**", "node_modules/**", "data/**", "public/**", "next-env.d.ts"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
@@ -23,6 +25,10 @@ const config = [
       "prefer-const": "error",
     },
   },
+  // test files group many cases per module; the function limit still applies
+  { files: ["tests/**"], rules: { "max-lines": "off" } },
+  // formatting is Prettier's job (npm run format:check runs in CI)
+  prettier,
 ];
 
 export default config;

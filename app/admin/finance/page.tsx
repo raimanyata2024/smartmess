@@ -30,13 +30,20 @@ export default async function Finance() {
         right={
           <div className="flex flex-wrap gap-2">
             {["transactions", "scans", "expenses", "wastage", "audit"].map((x) => (
-              <a key={x} href={`/api/export?type=${x}`} className={cn(btn.ghost, btn.sm)}><Download className="h-3.5 w-3.5" /> {x}.csv</a>
+              <a key={x} href={`/api/export?type=${x}`} className={cn(btn.ghost, btn.sm)}>
+                <Download className="h-3.5 w-3.5" /> {x}.csv
+              </a>
             ))}
           </div>
         }
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Subscribers" value={`${monthly} / ${students.length}`} sub={`Plan revenue ${inr(fin.subs)} this month`} tone="blue" />
+        <StatCard
+          label="Subscribers"
+          value={`${monthly} / ${students.length}`}
+          sub={`Plan revenue ${inr(fin.subs)} this month`}
+          tone="blue"
+        />
         <StatCard label="Wallet float" value={inr(walletTotal)} sub="Prepaid balance held for students" tone="green" />
         <StatCard label="Top-ups this month" value={inr(fin.topups)} sub={`${topups.length} payments`} />
         <StatCard label="Low wallets" value={lowWallet} tone="red" sub="Pay-per-meal students under ₹100" />
@@ -44,28 +51,65 @@ export default async function Finance() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader title="Revenue mix" subtitle="Subscription vs pay-per-meal" />
-          <div className="px-2 pb-4"><Donut data={[{ name: "Monthly plans", value: fin.subs, color: "#6366f1" }, { name: "Per-meal charges", value: fin.mealCharges, color: "#10b981" }, { name: "Guest meals", value: fin.guests, color: "#f59e0b" }, { name: "Rebates & refunds", value: fin.rebates + fin.disputes, color: "#f43f5e" }]} /></div>
+          <div className="px-2 pb-4">
+            <Donut
+              data={[
+                { name: "Monthly plans", value: fin.subs, color: "#6366f1" },
+                { name: "Per-meal charges", value: fin.mealCharges, color: "#10b981" },
+                { name: "Guest meals", value: fin.guests, color: "#f59e0b" },
+                { name: "Rebates & refunds", value: fin.rebates + fin.disputes, color: "#f43f5e" },
+              ]}
+            />
+          </div>
         </Card>
         <Card>
           <CardHeader title="Top-ups by method" />
-          <div className="px-2 pb-4"><Donut data={Object.entries(methods).map(([k, v], i) => ({ name: k, value: v, color: ["#fbbf24", "#06b6d4", "#a855f7", "#94a3b8"][i % 4] }))} /></div>
+          <div className="px-2 pb-4">
+            <Donut
+              data={Object.entries(methods).map(([k, v], i) => ({
+                name: k,
+                value: v,
+                color: ["#fbbf24", "#06b6d4", "#a855f7", "#94a3b8"][i % 4],
+              }))}
+            />
+          </div>
         </Card>
         <Card className="p-5">
           <h3 className="font-bold">Add an expense</h3>
           <p className="mb-3 text-xs text-muted-foreground">Grocery purchases from Inventory are added automatically.</p>
-          <div className="[&>div]:grid-cols-1"><ExpenseForm today={today()} /></div>
+          <div className="[&>div]:grid-cols-1">
+            <ExpenseForm today={today()} />
+          </div>
         </Card>
       </div>
       <h2 className="pt-2 text-xl font-black">Transparency board (what students see)</h2>
       <TransparencyBoard />
       <Card>
-        <CardHeader title="Audit log" subtitle="Every sensitive action, who did it and when" right={<Badge tone="green">Append-only</Badge>} />
+        <CardHeader
+          title="Audit log"
+          subtitle="Every sensitive action, who did it and when"
+          right={<Badge tone="green">Append-only</Badge>}
+        />
         <div className="max-h-[420px] overflow-y-auto">
           <table className="w-full">
-            <thead className="sticky top-0 border-y bg-card"><tr><th className="table-head">When</th><th className="table-head">Actor</th><th className="table-head">Action</th><th className="table-head">Detail</th></tr></thead>
+            <thead className="sticky top-0 border-y bg-card">
+              <tr>
+                <th className="table-head">When</th>
+                <th className="table-head">Actor</th>
+                <th className="table-head">Action</th>
+                <th className="table-head">Detail</th>
+              </tr>
+            </thead>
             <tbody className="divide-y">
               {d.audit.slice(0, 80).map((a) => (
-                <tr key={a.id}><td className="table-cell text-xs">{prettyDateTime(a.at)}</td><td className="table-cell font-semibold">{a.actor}</td><td className="table-cell"><code className="rounded bg-muted px-1.5 py-0.5 text-xs">{a.action}</code></td><td className="table-cell text-sm text-muted-foreground">{a.detail}</td></tr>
+                <tr key={a.id}>
+                  <td className="table-cell text-xs">{prettyDateTime(a.at)}</td>
+                  <td className="table-cell font-semibold">{a.actor}</td>
+                  <td className="table-cell">
+                    <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{a.action}</code>
+                  </td>
+                  <td className="table-cell text-sm text-muted-foreground">{a.detail}</td>
+                </tr>
               ))}
             </tbody>
           </table>

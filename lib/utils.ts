@@ -5,7 +5,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const inr = (n: number) =>
-  "₹" + Math.round(n).toLocaleString("en-IN");
+export const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

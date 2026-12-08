@@ -20,10 +20,21 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const items = menuFor(sel).filter((m) => m.dish && (diet === "all" || (diet === "veg" ? m.dish.veg : !m.dish.veg)));
   return (
     <div>
-      <PageHeader eyebrow="Weekly food explorer" title={`${d.settings.messName} • Weekly Schedule`} subtitle="Browse the next 7 days and set Eat / Skip for each meal before its cutoff. Cancelling early cuts waste — and monthly-plan students get money back." />
+      <PageHeader
+        eyebrow="Weekly food explorer"
+        title={`${d.settings.messName} • Weekly Schedule`}
+        subtitle="Browse the next 7 days and set Eat / Skip for each meal before its cutoff. Cancelling early cuts waste — and monthly-plan students get money back."
+      />
       <div className="mb-5 flex flex-wrap gap-2">
         {days.map((day) => (
-          <Link key={day} href={`?day=${day}&diet=${diet}`} className={cn("rounded-2xl border px-4 py-2.5 text-center", day === sel ? "border-amber-400 bg-amber-400 text-slate-950" : "hover:bg-muted")}>
+          <Link
+            key={day}
+            href={`?day=${day}&diet=${diet}`}
+            className={cn(
+              "rounded-2xl border px-4 py-2.5 text-center",
+              day === sel ? "border-amber-400 bg-amber-400 text-slate-950" : "hover:bg-muted",
+            )}
+          >
             <p className="text-xs font-black">{DAY_NAMES[weekday(day)]}</p>
             <p className="text-[11px] font-semibold opacity-80">{prettyDate(day).split(", ")[1]}</p>
           </Link>
@@ -31,7 +42,14 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       </div>
       <div className="mb-6 flex gap-2">
         {["all", "veg", "nonveg"].map((x) => (
-          <Link key={x} href={`?day=${sel}&diet=${x}`} className={cn("rounded-full border px-3 py-1 text-xs font-bold", diet === x ? "border-emerald-500 bg-emerald-500/15 text-emerald-500" : "")}>
+          <Link
+            key={x}
+            href={`?day=${sel}&diet=${x}`}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-bold",
+              diet === x ? "border-emerald-500 bg-emerald-500/15 text-emerald-500" : "",
+            )}
+          >
             {x === "all" ? "All" : x === "veg" ? "Veg only" : "Non-veg"}
           </Link>
         ))}
@@ -43,10 +61,23 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
             <Card key={slot} className="p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-black">{cap(slot)} {entry?.special && <Badge tone="violet">Chef&apos;s special</Badge>}</h3>
-                  <p className="text-xs text-muted-foreground">{fmtSlotTime(c.start)} – {fmtSlotTime(c.end)} • Cutoff {fmtSlotTime(c.cutoff)}{sel !== t ? "" : ""}</p>
+                  <h3 className="text-lg font-black">
+                    {cap(slot)} {entry?.special && <Badge tone="violet">Chef&apos;s special</Badge>}
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {fmtSlotTime(c.start)} – {fmtSlotTime(c.end)} • Cutoff {fmtSlotTime(c.cutoff)}
+                    {sel !== t ? "" : ""}
+                  </p>
                 </div>
-                <MealToggle date={sel} slot={slot} eating={!isOptedOut(u.id, sel, slot)} locked={cutoffPassed(sel, slot)} rebate={subscribed ? d.settings.skipRebate[slot] : 0} cutoffLabel={fmtSlotTime(c.cutoff)} compact />
+                <MealToggle
+                  date={sel}
+                  slot={slot}
+                  eating={!isOptedOut(u.id, sel, slot)}
+                  locked={cutoffPassed(sel, slot)}
+                  rebate={subscribed ? d.settings.skipRebate[slot] : 0}
+                  cutoffLabel={fmtSlotTime(c.cutoff)}
+                  compact
+                />
               </div>
               <DishCard dish={dish!} slot={slot} rating={avgRating(dish!.id)} time={`${fmtSlotTime(c.start)} – ${fmtSlotTime(c.end)}`} />
             </Card>

@@ -12,7 +12,20 @@ export default async function All() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Oversight" title="All Complaints" subtitle="Full history across students, including billing disputes." />
-      <ComplaintList items={all} names={names} escalationHours={d.settings.escalationHours} action={(c) => <ComplaintActions id={c.id} status={c.status} dispute={c.category === "billing_dispute"} refunded={!!c.refunded} suggestedReply={c.triage?.suggestedReply} />} />
+      <ComplaintList
+        items={all}
+        names={names}
+        escalationHours={d.settings.escalationHours}
+        action={(c) => (
+          <ComplaintActions
+            id={c.id}
+            status={c.status}
+            dispute={c.category === "billing_dispute"}
+            refunded={!!c.refunded}
+            suggestedReply={c.triage?.suggestedReply}
+          />
+        )}
+      />
     </div>
   );
 }

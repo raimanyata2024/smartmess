@@ -1,7 +1,21 @@
 "use client";
 
 import {
-  Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, Pie, PieChart, Area, AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  Legend,
+  Pie,
+  PieChart,
+  Area,
+  AreaChart,
 } from "recharts";
 
 const axis = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
@@ -12,10 +26,22 @@ const tip = {
 };
 
 export function SimpleBar({
-  data, x, y, height = 240, unit = "", yMax, name,
+  data,
+  x,
+  y,
+  height = 240,
+  unit = "",
+  yMax,
+  name,
 }: {
   /** set `fill` on a row to colour that bar */
-  data: Record<string, unknown>[]; x: string; y: string; height?: number; unit?: string; yMax?: number; name?: string;
+  data: Record<string, unknown>[];
+  x: string;
+  y: string;
+  height?: number;
+  unit?: string;
+  yMax?: number;
+  name?: string;
 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -34,7 +60,19 @@ export function SimpleBar({
   );
 }
 
-export function MultiLine({ data, x, lines, height = 260, unit = "" }: { data: Record<string, unknown>[]; x: string; lines: { key: string; color: string; name: string }[]; height?: number; unit?: string }) {
+export function MultiLine({
+  data,
+  x,
+  lines,
+  height = 260,
+  unit = "",
+}: {
+  data: Record<string, unknown>[];
+  x: string;
+  lines: { key: string; color: string; name: string }[];
+  height?: number;
+  unit?: string;
+}) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
@@ -51,7 +89,17 @@ export function MultiLine({ data, x, lines, height = 260, unit = "" }: { data: R
   );
 }
 
-export function StackedBars({ data, x, bars, height = 260 }: { data: Record<string, unknown>[]; x: string; bars: { key: string; color: string; name: string }[]; height?: number }) {
+export function StackedBars({
+  data,
+  x,
+  bars,
+  height = 260,
+}: {
+  data: Record<string, unknown>[];
+  x: string;
+  bars: { key: string; color: string; name: string }[];
+  height?: number;
+}) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
@@ -68,7 +116,21 @@ export function StackedBars({ data, x, bars, height = 260 }: { data: Record<stri
   );
 }
 
-export function AreaTrend({ data, x, y, color = "#10b981", height = 200, unit = "" }: { data: Record<string, unknown>[]; x: string; y: string; color?: string; height?: number; unit?: string }) {
+export function AreaTrend({
+  data,
+  x,
+  y,
+  color = "#10b981",
+  height = 200,
+  unit = "",
+}: {
+  data: Record<string, unknown>[];
+  x: string;
+  y: string;
+  color?: string;
+  height?: number;
+  unit?: string;
+}) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
@@ -93,7 +155,9 @@ export function Donut({ data, height = 220 }: { data: { name: string; value: num
     <ResponsiveContainer width="100%" height={height}>
       <PieChart>
         <Pie data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="85%" paddingAngle={2} stroke="none">
-          {data.map((d) => <Cell key={d.name} fill={d.color} />)}
+          {data.map((d) => (
+            <Cell key={d.name} fill={d.color} />
+          ))}
         </Pie>
         <Tooltip {...tip} formatter={(v: number) => "₹" + v.toLocaleString("en-IN")} />
         <Legend wrapperStyle={{ fontSize: 12 }} />

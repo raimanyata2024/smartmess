@@ -23,17 +23,35 @@ export function guestPassesOf(hostId: string) {
 }
 
 export function bookGuest(host: User, guestName: string, date: string, slot: Slot): R {
-  if (cutoffPassed(date, slot)) return { ok: false, message: `Booking for ${slot} on this day closed at the cutoff — the kitchen has already planned quantities.` };
+  if (cutoffPassed(date, slot))
+    return { ok: false, message: `Booking for ${slot} on this day closed at the cutoff — the kitchen has already planned quantities.` };
   return mutate((d) => {
     const me = d.users.find((u) => u.id === host.id)!;
     const passes = (d.guestPasses ??= []);
     const sameMeal = passes.filter((g) => g.hostId === me.id && g.date === date && g.slot === slot && g.status === "booked");
-    if (sameMeal.length >= MAX_GUESTS_PER_MEAL) return { ok: false, message: `You can bring at most ${MAX_GUESTS_PER_MEAL} guests to one meal.` };
+    if (sameMeal.length >= MAX_GUESTS_PER_MEAL)
+      return { ok: false, message: `You can bring at most ${MAX_GUESTS_PER_MEAL} guests to one meal.` };
     const price = d.settings.mealPrices[slot];
     if (me.wallet < price) return { ok: false, message: `A guest ${slot} costs ₹${price}; your wallet has ₹${me.wallet}. Top up first.` };
     const now = new Date().toISOString();
-    const pass: GuestPass = { id: id("g_"), hostId: me.id, guestName: guestName.trim(), date, slot, price, status: "booked", createdAt: now };
-    const t = { id: id("t_"), userId: me.id, type: "guest_meal" as const, amount: -price, note: `Guest ${slot} for ${pass.guestName} (${date})`, at: now };
+    const pass: GuestPass = {
+      id: id("g_"),
+      hostId: me.id,
+      guestName: guestName.trim(),
+      date,
+      slot,
+      price,
+      status: "booked",
+      createdAt: now,
+    };
+    const t = {
+      id: id("t_"),
+      userId: me.id,
+      type: "guest_meal" as const,
+      amount: -price,
+      note: `Guest ${slot} for ${pass.guestName} (${date})`,
+      at: now,
+    };
     me.wallet -= price;
     pass.txnId = t.id;
     d.txns.push(t);
@@ -51,7 +69,14 @@ export function cancelGuest(host: User, passId: string): R {
     const me = d.users.find((u) => u.id === host.id)!;
     p.status = "cancelled";
     me.wallet += p.price;
-    d.txns.push({ id: id("t_"), userId: me.id, type: "guest_refund", amount: p.price, note: `Guest pass for ${p.guestName} cancelled`, at: new Date().toISOString() });
+    d.txns.push({
+      id: id("t_"),
+      userId: me.id,
+      type: "guest_refund",
+      amount: p.price,
+      note: `Guest pass for ${p.guestName} cancelled`,
+      at: new Date().toISOString(),
+    });
     audit(d, me.name, "guest.cancel", `${p.guestName} — ${p.slot} on ${p.date}, ₹${p.price} refunded`);
     return { ok: true, message: `Cancelled. ₹${p.price} is back in your wallet.` };
   });
@@ -67,7 +92,14 @@ export function scanGuest(token: string, adminName: string, gate: string, slotOv
     const p = (d.guestPasses ?? []).find((g) => g.id === passId);
     if (!p || !safeEqual(s, sig(p))) return { ok: false, reason: "Invalid guest pass — it may have been edited." };
     const host = d.users.find((u) => u.id === p.hostId)!;
-    const who = { name: `${p.guestName} (guest)`, rollNo: `Guest of ${host.name}`, hostel: host.hostel, room: host.room, plan: "guest", wallet: host.wallet };
+    const who = {
+      name: `${p.guestName} (guest)`,
+      rollNo: `Guest of ${host.name}`,
+      hostel: host.hostel,
+      room: host.room,
+      plan: "guest",
+      wallet: host.wallet,
+    };
     if (p.status === "cancelled") return { ok: false, reason: "This guest pass was cancelled and refunded.", student: who, slot };
     if (p.status === "used") return { ok: false, reason: "This guest pass has already been used.", student: who, slot };
     if (p.date !== today() || p.slot !== slot) return { ok: false, reason: `This pass is for ${p.slot} on ${p.date}.`, student: who, slot };

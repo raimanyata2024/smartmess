@@ -36,12 +36,23 @@ function futureSkip(c: SeedCtx, { uid, d, slot, why, madeAt }: Skip): void {
 export function seedUpcoming(c: SeedCtx): void {
   const aarav = userOf(c, AARAV);
   if (aarav.wallet < 300) {
-    c.txns.push({ id: id("t_"), userId: AARAV, type: "topup", amount: 500, paid: 500, note: "Wallet top-up via UPI", at: at(c, -1, 21 * 60), method: "UPI" });
+    c.txns.push({
+      id: id("t_"),
+      userId: AARAV,
+      type: "topup",
+      amount: 500,
+      paid: 500,
+      note: "Wallet top-up via UPI",
+      at: at(c, -1, 21 * 60),
+      method: "UPI",
+    });
     aarav.wallet += 500;
   }
   const early = "Meal cancelled before cutoff";
   futureSkip(c, { uid: PRIYA, d: 1, slot: "breakfast", why: early, madeAt: ago(c, 3) });
-  for (const d of [4, 5]) for (const slot of ["lunch", "snacks", "dinner"] as Slot[]) futureSkip(c, { uid: PRIYA, d, slot, why: "Mess leave (sister's wedding)", madeAt: ago(c, 20) });
+  for (const d of [4, 5])
+    for (const slot of ["lunch", "snacks", "dinner"] as Slot[])
+      futureSkip(c, { uid: PRIYA, d, slot, why: "Mess leave (sister's wedding)", madeAt: ago(c, 20) });
   futureSkip(c, { uid: AARAV, d: 2, slot: "dinner", why: early, madeAt: ago(c, 6) });
   futureSkip(c, { uid: AARAV, d: 3, slot: "breakfast", why: early, madeAt: ago(c, 6) });
 }
@@ -51,7 +62,14 @@ type Draft = Omit<DB["complaints"][number], "code" | "id"> & { key: string };
 type Row = [string, string, Draft["category"], string, string, string, Draft["status"], Draft["remarks"]?, Partial<Draft>?];
 
 const C = ([key, userId, category, title, body, createdAt, status, remarks = [], extra = {}]: Row): Draft => ({
-  key, userId, category, title, body, createdAt, status, remarks,
+  key,
+  userId,
+  category,
+  title,
+  body,
+  createdAt,
+  status,
+  remarks,
   updatedAt: remarks.length ? remarks[remarks.length - 1].at : createdAt,
   ...(status === "resolved" && remarks.length ? { resolvedAt: remarks[remarks.length - 1].at } : {}),
   ...extra,
@@ -60,7 +78,13 @@ const C = ([key, userId, category, title, body, createdAt, status, remarks = [],
 function complaintRows(c: SeedCtx): Row[] {
   const a = (d: number, min: number) => at(c, d, min);
   const h = (n: number) => ago(c, n);
-  const escalated = (d: number, min: number) => ({ by: "System", role: "admin" as const, text: "Not resolved within 48 hours — escalated to the warden.", at: a(d, min) });
+  const escalated = (d: number, min: number) => ({
+    by: "System",
+    role: "admin" as const,
+    text: "Not resolved within 48 hours — escalated to the warden.",
+    at: a(d, min),
+  });
+  // prettier-ignore
   return [
     ["queue", "u_s09", "service", "Long queue at lunch counter", "Only one counter was open at 1 PM on Monday; waited 25 minutes and was late for class.", a(-6, 13 * 60 + 20), "escalated",
       [escalated(-4, 13 * 60 + 20), { by: WARDEN, role: "warden", text: "Asked the mess to open Counter 2 from 12:45 to 1:45 PM. Will review the crowd chart next week.", at: a(-3, 11 * 60) }],
@@ -104,12 +128,37 @@ function disputeRows(c: SeedCtx): { rows: Row[]; upheld?: Txn } {
   const rows: Row[] = [];
   if (upheld) {
     const refundedAt = new Date(new Date(upheld.at).getTime() + 26 * 3600_000).toISOString();
-    rows.push(["dispute_a", AARAV, "billing_dispute", `Dispute: ${upheld.note}`, "I was in the lab during this meal and didn't eat — please check the scan.", isoAt(upheld.at.slice(0, 10), 22 * 60), "resolved",
-      [{ by: ADMIN, role: "admin", text: "Gate 2 tablet was in test mode that evening and double-logged some passes. Charge refunded.", at: refundedAt }],
-      { scanId: upheld.scanId, refunded: -upheld.amount }]);
+    rows.push([
+      "dispute_a",
+      AARAV,
+      "billing_dispute",
+      `Dispute: ${upheld.note}`,
+      "I was in the lab during this meal and didn't eat — please check the scan.",
+      isoAt(upheld.at.slice(0, 10), 22 * 60),
+      "resolved",
+      [
+        {
+          by: ADMIN,
+          role: "admin",
+          text: "Gate 2 tablet was in test mode that evening and double-logged some passes. Charge refunded.",
+          at: refundedAt,
+        },
+      ],
+      { scanId: upheld.scanId, refunded: -upheld.amount },
+    ]);
   }
   if (other && waiting) {
-    rows.push(["dispute_b", other.id, "billing_dispute", `Dispute: ${waiting.note}`, "I had cancelled this meal from the app, but I was still charged.", ago(c, 5), "open", [], { scanId: waiting.scanId }]);
+    rows.push([
+      "dispute_b",
+      other.id,
+      "billing_dispute",
+      `Dispute: ${waiting.note}`,
+      "I had cancelled this meal from the app, but I was still charged.",
+      ago(c, 5),
+      "open",
+      [],
+      { scanId: waiting.scanId },
+    ]);
   }
   return { rows, upheld };
 }
@@ -122,19 +171,41 @@ export function seedComplaints(c: SeedCtx): SeededComplaints {
   const drafts = [...complaintRows(c), ...disputes.rows].map(C);
   drafts.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const complaints: DB["complaints"] = drafts.map((dr, i) => {
-    const row = { ...dr, id: id("c_"), code: `C-${101 + i}`, triage: ruleTriage(dr.category, dr.title, dr.body) } as DB["complaints"][number] & { key?: string };
+    const row = {
+      ...dr,
+      id: id("c_"),
+      code: `C-${101 + i}`,
+      triage: ruleTriage(dr.category, dr.title, dr.body),
+    } as DB["complaints"][number] & { key?: string };
     delete row.key;
     return row;
   });
   const code = (key: string) => `C-${101 + drafts.findIndex((d) => d.key === key)}`;
   const disputeA = drafts.find((d) => d.key === "dispute_a");
   if (disputeA && disputes.upheld) {
-    c.txns.push({ id: id("t_"), userId: AARAV, type: "dispute_refund", amount: disputeA.refunded!, note: `Refund for disputed charge (${code("dispute_a")})`, at: disputeA.resolvedAt!, scanId: disputes.upheld.scanId });
+    c.txns.push({
+      id: id("t_"),
+      userId: AARAV,
+      type: "dispute_refund",
+      amount: disputeA.refunded!,
+      note: `Refund for disputed charge (${code("dispute_a")})`,
+      at: disputeA.resolvedAt!,
+      scanId: disputes.upheld.scanId,
+    });
     userOf(c, AARAV).wallet += disputeA.refunded!;
   }
   // the UPI complaint was fixed with a manual credit
   const upi = drafts.find((d) => d.key === "upi")!;
-  c.txns.push({ id: id("t_"), userId: "u_s31", type: "topup", amount: 500, paid: 500, note: "Wallet top-up via UPI (delayed confirmation)", at: upi.resolvedAt!, method: "UPI" });
+  c.txns.push({
+    id: id("t_"),
+    userId: "u_s31",
+    type: "topup",
+    amount: 500,
+    paid: 500,
+    note: "Wallet top-up via UPI (delayed confirmation)",
+    at: upi.resolvedAt!,
+    method: "UPI",
+  });
   userOf(c, "u_s31").wallet += 500;
   return { complaints, code, disputeA };
 }

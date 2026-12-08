@@ -6,7 +6,19 @@ import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; wide?: boolean }) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  wide,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  children: ReactNode;
+  wide?: boolean;
+}) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   // move keyboard focus into the dialog when it opens, and back to the trigger when it closes
@@ -24,7 +36,10 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in" onMouseDown={onClose}>
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in"
+      onMouseDown={onClose}
+    >
       <div
         ref={box}
         role="dialog"
@@ -34,7 +49,9 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 id={titleId} className="text-lg font-black tracking-tight">{title}</h2>
+          <h2 id={titleId} className="text-lg font-black tracking-tight">
+            {title}
+          </h2>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-muted">
             <X className="h-4 w-4" />
           </button>
@@ -68,7 +85,10 @@ export function ThemeToggle({ compact }: { compact?: boolean }) {
       type="button"
       onClick={() => setTheme(dark ? "light" : "dark")}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      className={cn("inline-flex items-center gap-2 rounded-xl border border-slate-700/60 px-3 py-2 text-xs font-semibold", compact ? "h-10 w-10 justify-center px-0" : "")}
+      className={cn(
+        "inline-flex items-center gap-2 rounded-xl border border-slate-700/60 px-3 py-2 text-xs font-semibold",
+        compact ? "h-10 w-10 justify-center px-0" : "",
+      )}
     >
       <span suppressHydrationWarning>{dark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}</span>
       {!compact && <span suppressHydrationWarning>{dark ? "Light" : "Dark"}</span>}

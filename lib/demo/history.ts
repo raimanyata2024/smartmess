@@ -54,8 +54,32 @@ export function seedUsers(c: SeedCtx): void {
   const demoHash = hashPassword("student123");
   const commonHash = hashPassword("password123");
   c.users.push(
-    { id: "u_admin", name: "Raghav Rao", email: "admin@campus.edu", passwordHash: hashPassword("admin123"), role: "admin", plan: "payg", wallet: 0, qrSecret: id(), diet: "veg", createdAt: isoAt(addDays(T, -120), 600), phone: "+91 98450 00001" },
-    { id: "u_warden", name: "Dr. Shalini Menon", email: "warden@campus.edu", passwordHash: hashPassword("warden123"), role: "warden", plan: "payg", wallet: 0, qrSecret: id(), diet: "veg", createdAt: isoAt(addDays(T, -120), 600), phone: "+91 98450 00002" },
+    {
+      id: "u_admin",
+      name: "Raghav Rao",
+      email: "admin@campus.edu",
+      passwordHash: hashPassword("admin123"),
+      role: "admin",
+      plan: "payg",
+      wallet: 0,
+      qrSecret: id(),
+      diet: "veg",
+      createdAt: isoAt(addDays(T, -120), 600),
+      phone: "+91 98450 00001",
+    },
+    {
+      id: "u_warden",
+      name: "Dr. Shalini Menon",
+      email: "warden@campus.edu",
+      passwordHash: hashPassword("warden123"),
+      role: "warden",
+      plan: "payg",
+      wallet: 0,
+      qrSecret: id(),
+      diet: "veg",
+      createdAt: isoAt(addDays(T, -120), 600),
+      phone: "+91 98450 00002",
+    },
   );
   for (let i = 0; i < 40; i++) {
     const first = FIRST[i];
@@ -87,7 +111,9 @@ export function seedMenu(c: SeedCtx): void {
   for (let d = -HISTORY_DAYS; d <= 7; d++) {
     const date = addDays(c.T, d);
     const rot = ROTATION[weekday(date)];
-    SLOTS.forEach((slot, i) => c.menu.push({ id: id("m_"), date, slot, dishId: "dish_" + rot[i], special: weekday(date) === 0 && slot === "lunch" }));
+    SLOTS.forEach((slot, i) =>
+      c.menu.push({ id: id("m_"), date, slot, dishId: "dish_" + rot[i], special: weekday(date) === 0 && slot === "lunch" }),
+    );
   }
 }
 
@@ -97,7 +123,16 @@ const dishFor = (c: SeedCtx, date: string, slot: Slot) => c.menu.find((m) => m.d
 export function seedOpeningBalances(c: SeedCtx): void {
   for (const s of c.students.filter((u) => u.plan === "monthly")) {
     for (const m of [addDays(c.monthStart, -1).slice(0, 8) + "01", c.monthStart]) {
-      c.txns.push({ id: id("t_"), userId: s.id, type: "subscription", amount: 0, paid: c.settings.monthlyPlanPrice, note: `Monthly plan ${m.slice(0, 7)} (all meals)`, at: isoAt(m, 9 * 60 + 5), method: c.rand() < 0.5 ? "UPI" : "Card" });
+      c.txns.push({
+        id: id("t_"),
+        userId: s.id,
+        type: "subscription",
+        amount: 0,
+        paid: c.settings.monthlyPlanPrice,
+        note: `Monthly plan ${m.slice(0, 7)} (all meals)`,
+        at: isoAt(m, 9 * 60 + 5),
+        method: c.rand() < 0.5 ? "UPI" : "Card",
+      });
     }
   }
   for (const s of c.students) {
@@ -105,7 +140,16 @@ export function seedOpeningBalances(c: SeedCtx): void {
     if (s.plan !== "payg") continue;
     const amt = s.id === "u_s01" ? 2000 : c.pick([1000, 1500, 2000]);
     c.bal[s.id] = amt;
-    c.txns.push({ id: id("t_"), userId: s.id, type: "topup", amount: amt, paid: amt, note: "Wallet top-up via UPI", at: isoAt(addDays(c.T, -HISTORY_DAYS), 20 * 60), method: "UPI" });
+    c.txns.push({
+      id: id("t_"),
+      userId: s.id,
+      type: "topup",
+      amount: amt,
+      paid: amt,
+      note: "Wallet top-up via UPI",
+      at: isoAt(addDays(c.T, -HISTORY_DAYS), 20 * 60),
+      method: "UPI",
+    });
   }
 }
 
@@ -139,12 +183,39 @@ function scanMeal(c: SeedCtx, { s, date, slot }: Meal, m: number, start: number)
   if (mode === "wallet" && c.bal[s.id] < price) {
     const amt = c.pick([500, 1000]);
     c.bal[s.id] += amt;
-    c.txns.push({ id: id("t_"), userId: s.id, type: "topup", amount: amt, paid: amt, note: "Wallet top-up via UPI", at: isoAt(date, Math.max(0, start - 30)), method: c.pick(["UPI", "UPI", "Card", "NetBanking"]) });
+    c.txns.push({
+      id: id("t_"),
+      userId: s.id,
+      type: "topup",
+      amount: amt,
+      paid: amt,
+      note: "Wallet top-up via UPI",
+      at: isoAt(date, Math.max(0, start - 30)),
+      method: c.pick(["UPI", "UPI", "Card", "NetBanking"]),
+    });
   }
-  const scan: Scan = { id: id("sc_"), userId: s.id, date, slot, at: isoAt(date, m), charge: mode === "wallet" ? price : 0, mode, scannedBy: "u_admin", gate: c.pick(["Gate 1", "Gate 2"]) };
+  const scan: Scan = {
+    id: id("sc_"),
+    userId: s.id,
+    date,
+    slot,
+    at: isoAt(date, m),
+    charge: mode === "wallet" ? price : 0,
+    mode,
+    scannedBy: "u_admin",
+    gate: c.pick(["Gate 1", "Gate 2"]),
+  };
   if (mode === "wallet") {
     const dish = DISHES.find((x) => x.id === dishFor(c, date, slot))!;
-    const t: Txn = { id: id("t_"), userId: s.id, type: "meal", amount: -price, note: `${slot[0].toUpperCase() + slot.slice(1)} — ${dish.name}`, at: scan.at, scanId: scan.id };
+    const t: Txn = {
+      id: id("t_"),
+      userId: s.id,
+      type: "meal",
+      amount: -price,
+      note: `${slot[0].toUpperCase() + slot.slice(1)} — ${dish.name}`,
+      at: scan.at,
+      scanId: scan.id,
+    };
     c.txns.push(t);
     scan.txnId = t.id;
     c.bal[s.id] -= price;
@@ -158,7 +229,12 @@ function maybeRate(c: SeedCtx, { s, date, slot }: Meal, m: number): void {
   const dishId = dishFor(c, date, slot);
   const base = dishId === "dish_sandwich" ? 2.6 : dishId === "dish_khichdi" ? 3.0 : 4.2;
   const stars = Math.max(1, Math.min(5, Math.round(base + (c.rand() - 0.5) * 2)));
-  const comment = stars >= 4 ? c.pick(["Tasty and hot!", "Loved it", "Good portion size", "Well seasoned"]) : stars <= 2 ? c.pick(["Too oily", "Served cold", "Bland today", "Undercooked"]) : undefined;
+  const comment =
+    stars >= 4
+      ? c.pick(["Tasty and hot!", "Loved it", "Good portion size", "Well seasoned"])
+      : stars <= 2
+        ? c.pick(["Too oily", "Served cold", "Bland today", "Undercooked"])
+        : undefined;
   c.ratings.push({ id: id("r_"), userId: s.id, date, slot, dishId, stars, comment, at: isoAt(date, m + 25) });
 }
 

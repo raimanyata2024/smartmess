@@ -13,7 +13,9 @@ export function finance(month = monthKey(today())) {
   const disputes = d.txns.filter((t) => t.type === "dispute_refund" && inMonth(t.at)).reduce((s, t) => s + t.amount, 0);
   const topups = d.txns.filter((t) => t.type === "topup" && inMonth(t.at)).reduce((s, t) => s + (t.paid || 0), 0);
   // guest meals are prepaid from the host's wallet; cancelled ones are refunded
-  const guests = d.txns.filter((t) => (t.type === "guest_meal" || t.type === "guest_refund") && inMonth(t.at)).reduce((s, t) => s - t.amount, 0);
+  const guests = d.txns
+    .filter((t) => (t.type === "guest_meal" || t.type === "guest_refund") && inMonth(t.at))
+    .reduce((s, t) => s - t.amount, 0);
   const income = subs + mealCharges + guests - rebates - disputes;
   const exp = d.expenses.filter((e) => monthKey(e.date) === month);
   const byCat: Record<string, number> = {};
@@ -25,11 +27,24 @@ export function finance(month = monthKey(today())) {
   const mealsServed = d.scans.filter((s) => monthKey(s.date) === month).length;
   const avgCostPerUnit = d.inventory.reduce((s, i) => s + i.costPerUnit, 0) / d.inventory.length;
   return {
-    month, income, subs, mealCharges, guests, rebates, disputes, topups, expense, byCat,
-    net: income - expense, prepared: +prepared.toFixed(1), leftover: +leftover.toFixed(1),
+    month,
+    income,
+    subs,
+    mealCharges,
+    guests,
+    rebates,
+    disputes,
+    topups,
+    expense,
+    byCat,
+    net: income - expense,
+    prepared: +prepared.toFixed(1),
+    leftover: +leftover.toFixed(1),
     wastagePct: prepared ? +((leftover / prepared) * 100).toFixed(1) : 0,
     wastageValue: Math.round(leftover * 85), // ≈ ₹85 per kg of cooked food (ingredients + fuel)
-    mealsServed, costPerMeal: mealsServed ? Math.round(expense / mealsServed) : 0, avgCostPerUnit,
+    mealsServed,
+    costPerMeal: mealsServed ? Math.round(expense / mealsServed) : 0,
+    avgCostPerUnit,
   };
 }
 

@@ -4,8 +4,17 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, mutate, resetDb } from "@/lib/db";
 import {
-  bookGuest, buildWeeklyReport, cancelGuest, forecast, guestToken, performScan, plannedHeadcount, ruleReport,
-  ruleTriage, triageComplaint, weekFacts,
+  bookGuest,
+  buildWeeklyReport,
+  cancelGuest,
+  forecast,
+  guestToken,
+  performScan,
+  plannedHeadcount,
+  ruleReport,
+  ruleTriage,
+  triageComplaint,
+  weekFacts,
 } from "@/lib/logic";
 import { id } from "@/lib/crypto";
 import type { User } from "@/lib/types";
@@ -13,7 +22,22 @@ import type { User } from "@/lib/types";
 const NOW = new Date("2026-12-08T07:30:00Z"); // Tue 1:00 PM IST: lunch serving, dinner cutoff (5 PM) still open
 
 function student(wallet: number): User {
-  const u: User = { id: id("u_t"), name: "Host Student", email: `${id()}@test.edu`, passwordHash: "x", role: "student", rollNo: id("R"), plan: "monthly", planValidUntil: "2026-12-31", wallet, qrSecret: id(), diet: "veg", createdAt: NOW.toISOString(), hostel: "A", room: "101" };
+  const u: User = {
+    id: id("u_t"),
+    name: "Host Student",
+    email: `${id()}@test.edu`,
+    passwordHash: "x",
+    role: "student",
+    rollNo: id("R"),
+    plan: "monthly",
+    planValidUntil: "2026-12-31",
+    wallet,
+    qrSecret: id(),
+    diet: "veg",
+    createdAt: NOW.toISOString(),
+    hostel: "A",
+    room: "101",
+  };
   mutate((d) => d.users.push(u));
   return u;
 }
@@ -21,7 +45,15 @@ const walletOf = (uid: string) => db().users.find((u) => u.id === uid)!.wallet;
 
 /** Fakes one Gemini generateContent response. */
 function mockGemini(payload: unknown, status = 200) {
-  const fn = vi.fn(async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof payload === "string" ? payload : JSON.stringify(payload) }] } }] }), { status }));
+  const fn = vi.fn(
+    async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: typeof payload === "string" ? payload : JSON.stringify(payload) }] } }],
+        }),
+        { status },
+      ),
+  );
   vi.stubGlobal("fetch", fn);
   return fn;
 }
@@ -76,7 +108,13 @@ describe("complaint triage — Gemini", () => {
 
   it("uses Gemini's answer when it is valid, sending the key in a header (never the URL)", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
-    const fetchSpy = mockGemini({ priority: "high", safety: false, summary: "Wet plates at lunch counter.", suggestedReply: "Thanks — plates will be air-dried on racks from today.", reason: "hygiene risk" });
+    const fetchSpy = mockGemini({
+      priority: "high",
+      safety: false,
+      summary: "Wet plates at lunch counter.",
+      suggestedReply: "Thanks — plates will be air-dried on racks from today.",
+      reason: "hygiene risk",
+    });
     const t = await triageComplaint("hygiene", "Plates wet", "Plates are stacked wet");
     expect(t).toMatchObject({ source: "gemini", priority: "high", summary: "Wet plates at lunch counter." });
     const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
@@ -101,7 +139,11 @@ describe("complaint triage — Gemini", () => {
     expect(t.trail?.ai).toBeUndefined();
   });
 
-  it.each([["not json at all", 200], [{ priority: "urgent!!" }, 200], [{}, 500]])("falls back to rules on bad output %#", async (payload, status) => {
+  it.each([
+    ["not json at all", 200],
+    [{ priority: "urgent!!" }, 200],
+    [{}, 500],
+  ])("falls back to rules on bad output %#", async (payload, status) => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     mockGemini(payload, status);
     expect((await triageComplaint("service", "Slow", "Queue was long")).source).toBe("rules");
@@ -109,10 +151,19 @@ describe("complaint triage — Gemini", () => {
 
   it("retries after a short pause when Google is busy (503)", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
-    const ok = { priority: "normal", safety: false, summary: "Long queue at lunch.", suggestedReply: "We'll open a second counter.", reason: "service delay" };
-    const fn = vi.fn()
+    const ok = {
+      priority: "normal",
+      safety: false,
+      summary: "Long queue at lunch.",
+      suggestedReply: "We'll open a second counter.",
+      reason: "service delay",
+    };
+    const fn = vi
+      .fn()
       .mockResolvedValueOnce(new Response("{}", { status: 503 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(ok) }] } }] }), { status: 200 }));
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(ok) }] } }] }), { status: 200 }),
+      );
     vi.stubGlobal("fetch", fn);
     const t = await triageComplaint("service", "Slow", "Queue was long");
     expect(t.source).toBe("gemini");
@@ -123,9 +174,12 @@ describe("complaint triage — Gemini", () => {
   it("asks for minimal thinking, and drops it if the model rejects that setting", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     const ok = { priority: "low", safety: false, summary: "Wants more pickle.", suggestedReply: "Noted.", reason: "preference" };
-    const fn = vi.fn()
+    const fn = vi
+      .fn()
       .mockResolvedValueOnce(new Response('{"error":{"message":"thinking_level is not supported"}}', { status: 400 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(ok) }] } }] }), { status: 200 }));
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(ok) }] } }] }), { status: 200 }),
+      );
     vi.stubGlobal("fetch", fn);
     expect((await triageComplaint("other", "Pickle", "More pickle please")).source).toBe("gemini");
     const first = JSON.parse(String((fn.mock.calls[0][1] as RequestInit).body));
@@ -136,7 +190,12 @@ describe("complaint triage — Gemini", () => {
 
   it("falls back when the network fails", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("fetch failed"); }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("fetch failed");
+      }),
+    );
     expect((await triageComplaint("service", "Slow", "Queue was long")).source).toBe("rules");
   });
 });
@@ -162,7 +221,13 @@ describe("weekly mess report", () => {
   it("uses Gemini's brief when available and the template otherwise", async () => {
     expect((await buildWeeklyReport("Admin")).source).toBe("rules");
     vi.stubEnv("GEMINI_API_KEY", "test-key");
-    mockGemini({ headline: "A steady week.", wins: ["Biryani was loved."], concerns: ["Waste rose on Sunday."], actions: ["Cook 10% less on Sundays."], studentVoice: "Students want hotter rotis." });
+    mockGemini({
+      headline: "A steady week.",
+      wins: ["Biryani was loved."],
+      concerns: ["Waste rose on Sunday."],
+      actions: ["Cook 10% less on Sundays."],
+      studentVoice: "Students want hotter rotis.",
+    });
     const r = await buildWeeklyReport("Admin");
     expect(r).toMatchObject({ source: "gemini", headline: "A steady week.", actions: ["Cook 10% less on Sundays."] });
     expect(r.facts["Meals served"]).toBe(weekFacts().mealsServed); // numbers always come from our data, not the model

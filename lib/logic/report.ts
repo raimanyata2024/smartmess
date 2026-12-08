@@ -79,7 +79,10 @@ export function weekFacts(end = addDays(today(), -1)): WeekFacts {
     avgRating: ratings.length ? +(ratings.reduce((s, r) => s + r.stars, 0) / ratings.length).toFixed(2) : 0,
     ratings: ratings.length,
     best: dishes.slice(0, 3),
-    worst: dishes.slice(-3).reverse().filter((x) => x.avg < 4),
+    worst: dishes
+      .slice(-3)
+      .reverse()
+      .filter((x) => x.avg < 4),
     wastagePct: prepared ? +((leftover / prepared) * 100).toFixed(1) : 0,
     leftoverKg: +leftover.toFixed(1),
     complaintsOpened: opened.length,
@@ -102,13 +105,15 @@ function reportWins(f: WeekFacts): string[] {
   if (f.best[0]) wins.push(`${f.best[0].dish} was the best-rated dish (${f.best[0].avg}★ from ${f.best[0].n} ratings).`);
   if (f.wastagePct && f.wastagePct <= 10) wins.push(`Food waste stayed low at ${f.wastagePct}% of what was cooked.`);
   if (f.complaintsResolved) wins.push(`${f.complaintsResolved} complaints resolved, in ${f.avgResolutionHrs} h on average.`);
-  if (f.monthNet >= 0) wins.push(`The mess is ${rs(f.monthNet)} in surplus this month (income ${rs(f.monthIncome)}, expenses ${rs(f.monthExpenses)}).`);
+  if (f.monthNet >= 0)
+    wins.push(`The mess is ${rs(f.monthNet)} in surplus this month (income ${rs(f.monthIncome)}, expenses ${rs(f.monthExpenses)}).`);
   return wins;
 }
 
 function reportConcerns(f: WeekFacts): string[] {
   const concerns: string[] = [];
-  if (f.monthNet < 0) concerns.push(`The mess is ${rs(-f.monthNet)} short this month (income ${rs(f.monthIncome)}, expenses ${rs(f.monthExpenses)}).`);
+  if (f.monthNet < 0)
+    concerns.push(`The mess is ${rs(-f.monthNet)} short this month (income ${rs(f.monthIncome)}, expenses ${rs(f.monthExpenses)}).`);
   for (const w of f.worst) concerns.push(`${w.dish} averaged only ${w.avg}★ (${w.n} ratings).`);
   if (f.wastagePct > 10) concerns.push(`${f.leftoverKg} kg of food was left over (${f.wastagePct}% of what was cooked).`);
   if (f.safetyIssues) concerns.push(`${f.safetyIssues} complaint(s) reported a possible food-safety issue.`);
@@ -130,7 +135,9 @@ function studentVoice(f: WeekFacts): string {
   const quote = (c: WeekFacts["comments"][number]) => `"${c.text}" (${c.dish}, ${c.stars}★)`;
   const low = f.comments.filter((c) => c.stars <= 3).slice(0, 2);
   const high = f.comments.filter((c) => c.stars >= 4).slice(0, 1);
-  return [low.length ? `Complaints: ${low.map(quote).join("; ")}.` : "", high.length ? `Praise: ${high.map(quote).join("; ")}.` : ""].filter(Boolean).join(" ");
+  return [low.length ? `Complaints: ${low.map(quote).join("; ")}.` : "", high.length ? `Praise: ${high.map(quote).join("; ")}.` : ""]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Template report from the same numbers, used when Gemini is unavailable. */
@@ -164,14 +171,31 @@ const SCHEMA = {
   required: ["headline", "wins", "concerns", "actions", "studentVoice"],
 };
 
-const list = (v: unknown) => (Array.isArray(v) ? v.map((x) => clean(x, 220)).filter(Boolean).slice(0, 4) : []);
+const list = (v: unknown) =>
+  Array.isArray(v)
+    ? v
+        .map((x) => clean(x, 220))
+        .filter(Boolean)
+        .slice(0, 4)
+    : [];
 
 export async function buildWeeklyReport(by: string, end = addDays(today(), -1)): Promise<MessReport> {
   const facts = weekFacts(end);
-  const ai = await geminiJson<Partial<Brief>>(`Week ending ${end}. Data:\n${JSON.stringify(facts)}`, { system: SYSTEM, schema: SCHEMA, timeoutMs: 15000 });
-  const fromAi = ai && clean(ai.headline, 300) && list(ai.actions).length
-    ? { headline: clean(ai.headline, 300), wins: list(ai.wins), concerns: list(ai.concerns), actions: list(ai.actions), studentVoice: clean(ai.studentVoice, 500) }
-    : null;
+  const ai = await geminiJson<Partial<Brief>>(`Week ending ${end}. Data:\n${JSON.stringify(facts)}`, {
+    system: SYSTEM,
+    schema: SCHEMA,
+    timeoutMs: 15000,
+  });
+  const fromAi =
+    ai && clean(ai.headline, 300) && list(ai.actions).length
+      ? {
+          headline: clean(ai.headline, 300),
+          wins: list(ai.wins),
+          concerns: list(ai.concerns),
+          actions: list(ai.actions),
+          studentVoice: clean(ai.studentVoice, 500),
+        }
+      : null;
   const brief = fromAi ?? ruleReport(facts);
   return {
     id: id("r_"),
@@ -184,7 +208,7 @@ export async function buildWeeklyReport(by: string, end = addDays(today(), -1)):
       "Meals served": facts.mealsServed,
       "Avg rating": facts.avgRating,
       "Food waste": `${facts.wastagePct}%`,
-      "Complaints": facts.complaintsOpened,
+      Complaints: facts.complaintsOpened,
       "Month surplus": rs(facts.monthNet),
       "Leftover food": `${facts.leftoverKg} kg`,
     },

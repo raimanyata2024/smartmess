@@ -1,7 +1,17 @@
 import { db } from "@/lib/db";
 import { crowdProfile, currentOrNextSlot, finance, menuFor } from "@/lib/logic";
 import { today } from "@/lib/time";
-import { Features, Hero, HowItWorks, LandingFooter, LandingNav, OpenBooks, TimingsFaq, TodayMenu, type LandingData } from "@/components/landing";
+import {
+  Features,
+  Hero,
+  HowItWorks,
+  LandingFooter,
+  LandingNav,
+  OpenBooks,
+  TimingsFaq,
+  TodayMenu,
+  type LandingData,
+} from "@/components/landing";
 
 export const dynamic = "force-dynamic";
 

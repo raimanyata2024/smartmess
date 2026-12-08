@@ -12,7 +12,10 @@ import { clientIp } from "./shared";
 import type { Result } from "./shared";
 
 export async function loginAction(_: unknown, form: FormData): Promise<Result> {
-  const email = String(form.get("email") || "").trim().toLowerCase().slice(0, 120);
+  const email = String(form.get("email") || "")
+    .trim()
+    .toLowerCase()
+    .slice(0, 120);
   const password = String(form.get("password") || "").slice(0, 128);
   // 5 attempts per email and 20 per IP every 10 minutes stops password guessing
   const ip = await clientIp();
@@ -46,7 +49,9 @@ export async function demoLoginAction(kind: string) {
 
 export async function registerAction(_: unknown, form: FormData): Promise<Result> {
   const name = String(form.get("name") || "").trim();
-  const email = String(form.get("email") || "").trim().toLowerCase();
+  const email = String(form.get("email") || "")
+    .trim()
+    .toLowerCase();
   const password = String(form.get("password") || "");
   const rollNo = String(form.get("rollNo") || "").trim();
   const hostel = String(form.get("hostel") || "").trim();
@@ -54,16 +59,36 @@ export async function registerAction(_: unknown, form: FormData): Promise<Result
   const plan = form.get("plan") === "monthly" ? "monthly" : "payg";
   const invalid = checkRegistration({ name, email, password, rollNo });
   if (invalid) return { ok: false, message: invalid };
-  if (!rateLimit(`register:${await clientIp()}`, 5, 60 * 60_000).ok) return { ok: false, message: "Too many sign-ups from this network. Try again later." };
+  if (!rateLimit(`register:${await clientIp()}`, 5, 60 * 60_000).ok)
+    return { ok: false, message: "Too many sign-ups from this network. Try again later." };
   if (db().users.some((u) => u.email === email)) return { ok: false, message: "An account with this email already exists." };
   if (db().users.some((u) => u.rollNo === rollNo)) return { ok: false, message: "This roll number is already registered." };
   const uid = id("u_");
   mutate((d) => {
     d.users.push({
-      id: uid, name, email, passwordHash: hashPassword(password), role: "student", rollNo, hostel, room,
-      plan, wallet: 0, qrSecret: id(), diet: "veg", createdAt: new Date().toISOString(),
+      id: uid,
+      name,
+      email,
+      passwordHash: hashPassword(password),
+      role: "student",
+      rollNo,
+      hostel,
+      room,
+      plan,
+      wallet: 0,
+      qrSecret: id(),
+      diet: "veg",
+      createdAt: new Date().toISOString(),
     });
-    notify(d, uid, "Welcome to SmartMess 👋", plan === "monthly" ? "Buy your monthly plan from Payments to start eating." : "Top up your wallet from Payments — each meal is charged when your pass is scanned.", "system");
+    notify(
+      d,
+      uid,
+      "Welcome to SmartMess 👋",
+      plan === "monthly"
+        ? "Buy your monthly plan from Payments to start eating."
+        : "Top up your wallet from Payments — each meal is charged when your pass is scanned.",
+      "system",
+    );
     audit(d, name, "user.register", `${rollNo} registered (${plan})`);
   });
   await setSession(uid);

@@ -10,7 +10,12 @@ export default async function Complaints() {
   const mine = d.complaints.filter((c) => c.userId === u.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Issue tracker & grievances" title="Mess Complaints" subtitle="Report food, hygiene, service or billing issues. Anything not solved within 48 hours goes to the hostel warden automatically." right={<NewComplaintButton />} />
+      <PageHeader
+        eyebrow="Issue tracker & grievances"
+        title="Mess Complaints"
+        subtitle="Report food, hygiene, service or billing issues. Anything not solved within 48 hours goes to the hostel warden automatically."
+        right={<NewComplaintButton />}
+      />
       <div className="grid gap-4 sm:grid-cols-4">
         <StatCard label="Active" value={mine.filter((c) => c.status === "open" || c.status === "in_progress").length} sub="Under review" />
         <StatCard label="Escalated" value={mine.filter((c) => c.status === "escalated").length} tone="red" sub="With the warden" />

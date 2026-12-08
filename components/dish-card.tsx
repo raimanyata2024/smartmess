@@ -2,7 +2,21 @@ import { DishArt, Badge } from "./ui";
 import type { Dish, Slot } from "@/lib/types";
 import { cap } from "@/lib/utils";
 
-export function DishCard({ dish, slot, time, rating, special, children }: { dish: Dish; slot: Slot; time: string; rating: number; special?: boolean; children?: React.ReactNode }) {
+export function DishCard({
+  dish,
+  slot,
+  time,
+  rating,
+  special,
+  children,
+}: {
+  dish: Dish;
+  slot: Slot;
+  time: string;
+  rating: number;
+  special?: boolean;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="card flex flex-col overflow-hidden">
       <DishArt emoji={dish.emoji} veg={dish.veg} image={dish.image} alt={dish.name} className="aspect-[3/2] w-full rounded-none" />
@@ -15,7 +29,9 @@ export function DishCard({ dish, slot, time, rating, special, children }: { dish
         </div>
         <h3 className="mt-2 font-bold leading-snug">{dish.name}</h3>
         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{dish.description}</p>
-        <p className="mt-2 text-[11px] font-semibold text-muted-foreground">{dish.kcal} kcal • {dish.protein}g protein • {time}</p>
+        <p className="mt-2 text-[11px] font-semibold text-muted-foreground">
+          {dish.kcal} kcal • {dish.protein}g protein • {time}
+        </p>
         {children && <div className="mt-3 border-t pt-3">{children}</div>}
       </div>
     </div>

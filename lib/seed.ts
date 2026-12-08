@@ -26,8 +26,16 @@ function newContext(): SeedCtx {
     settings: structuredClone(DEFAULT_SETTINGS),
     monthStart,
     monthEnd: addDays(addDays(monthStart, 32).slice(0, 8) + "01", -1),
-    users: [], students: [], menu: [], txns: [], scans: [], optOuts: [], ratings: [], foodRecords: [],
-    bal: {}, consumed: {},
+    users: [],
+    students: [],
+    menu: [],
+    txns: [],
+    scans: [],
+    optOuts: [],
+    ratings: [],
+    foodRecords: [],
+    bal: {},
+    consumed: {},
   };
 }
 

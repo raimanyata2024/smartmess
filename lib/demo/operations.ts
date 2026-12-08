@@ -15,7 +15,15 @@ function groceryDelivery(c: SeedCtx, date: string, books: Books): void {
     const qty = Math.round(it.minQty * (0.17 + c.rand() * 0.1));
     const cost = Math.round(qty * it.costPerUnit);
     total += cost;
-    books.stockMoves.push({ id: id("sm_"), itemId: it.id, delta: qty, reason: "purchase", cost, at: isoAt(date, 7 * 60), note: "Vendor delivery" });
+    books.stockMoves.push({
+      id: id("sm_"),
+      itemId: it.id,
+      delta: qty,
+      reason: "purchase",
+      cost,
+      at: isoAt(date, 7 * 60),
+      note: "Vendor delivery",
+    });
   }
   books.expenses.push({ id: id("e_"), date, category: "groceries", amount: total, note: "Vegetables, grains, dairy & meat delivery" });
 }
@@ -32,7 +40,8 @@ const ONE_OFF: Record<number, [DB["expenses"][number]["category"], number, strin
 function dailyCosts(c: SeedCtx, d: number, books: Books): void {
   const date = addDays(c.T, d);
   const wd = weekday(date);
-  const add = (category: DB["expenses"][number]["category"], amount: number, note: string, on = date) => books.expenses.push({ id: id("e_"), date: on, category, amount, note });
+  const add = (category: DB["expenses"][number]["category"], amount: number, note: string, on = date) =>
+    books.expenses.push({ id: id("e_"), date: on, category, amount, note });
   // a bill dated before the history window still belongs to this month
   if (d === -HISTORY_DAYS && !date.endsWith("-01")) add("utilities", 9800, "Electricity & water (previous month)", date.slice(0, 8) + "01");
   if (date.endsWith("-01")) add("utilities", 9800, "Electricity & water (previous month)");
@@ -50,11 +59,21 @@ export function seedBooks(c: SeedCtx): Books {
   for (const [date, items] of Object.entries(c.consumed)) {
     for (const [itemId, q] of Object.entries(items)) {
       const qty = Math.round(q * 10) / 10;
-      if (qty > 0) books.stockMoves.push({ id: id("sm_"), itemId, delta: -qty, reason: "consumed", cost: 0, at: isoAt(date, 21 * 60 + 45), note: "Issued to kitchen" });
+      if (qty > 0)
+        books.stockMoves.push({
+          id: id("sm_"),
+          itemId,
+          delta: -qty,
+          reason: "consumed",
+          cost: 0,
+          at: isoAt(date, 21 * 60 + 45),
+          note: "Issued to kitchen",
+        });
     }
   }
   const spoil = (d: number, itemId: string, qty: number, note: string) => {
-    if (INVENTORY.some((i) => i.id === itemId)) books.stockMoves.push({ id: id("sm_"), itemId, delta: -qty, reason: "wasted", cost: 0, at: at(c, d, 8 * 60), note });
+    if (INVENTORY.some((i) => i.id === itemId))
+      books.stockMoves.push({ id: id("sm_"), itemId, delta: -qty, reason: "wasted", cost: 0, at: at(c, d, 8 * 60), note });
   };
   spoil(-9, "inv_curd", 6, "Curd batch discarded (sour)");
   spoil(-4, "inv_tomato", 3, "Spoiled in storage");
@@ -65,7 +84,15 @@ export function seedBooks(c: SeedCtx): Books {
 type Note = DB["notifications"][number];
 /** [recipient, title, body, sent at, kind, already read by the demo students] */
 type NoteRow = [string, string, string, string, Note["kind"], boolean?];
-const N = ([userId, title, body, when, kind, read = false]: NoteRow): Note => ({ id: id("n_"), userId, title, body, at: when, readBy: read ? [AARAV, PRIYA] : [], kind });
+const N = ([userId, title, body, when, kind, read = false]: NoteRow): Note => ({
+  id: id("n_"),
+  userId,
+  title,
+  body,
+  at: when,
+  readBy: read ? [AARAV, PRIYA] : [],
+  kind,
+});
 
 /** Broadcasts, the demo students' own notifications, and staff alerts; newest first. */
 export function seedNotifications(c: SeedCtx, { code, disputeA }: SeededComplaints): DB["notifications"] {
@@ -73,6 +100,7 @@ export function seedNotifications(c: SeedCtx, { code, disputeA }: SeededComplain
   const h = (n: number) => ago(c, n);
   const r = c.settings.skipRebate;
   const lowRated = c.ratings.filter((x) => x.userId === AARAV).at(-1);
+  // prettier-ignore
   const rows: NoteRow[] = [
     // broadcasts
     ["all", "Welcome to SmartMess", "Your meal pass, menu, wallet and complaints are now in one place. Show the live QR at the gate.", a(-34, 9 * 60), "system", true],
@@ -111,14 +139,17 @@ const cap1 = (s: string) => s[0].toUpperCase() + s.slice(1);
 export function seedAudit(c: SeedCtx, books: Books, complaints: DB["complaints"], notifications: DB["notifications"]): DB["audit"] {
   const audit: DB["audit"] = [];
   const A = (when: string, actor: string, action: string, detail: string) => audit.push({ id: id("a_"), at: when, actor, action, detail });
-  for (let d = -HISTORY_DAYS; d <= 0; d++) if (weekday(addDays(c.T, d)) === 6) A(at(c, d, 18 * 60), ADMIN, "menu.publish", "Published menu for the next 7 days");
-  for (const e of books.expenses) A(isoAt(e.date, 7 * 60 + 30), ADMIN, "expense.add", `${cap1(e.category)} ₹${e.amount.toLocaleString("en-IN")} — ${e.note}`);
+  for (let d = -HISTORY_DAYS; d <= 0; d++)
+    if (weekday(addDays(c.T, d)) === 6) A(at(c, d, 18 * 60), ADMIN, "menu.publish", "Published menu for the next 7 days");
+  for (const e of books.expenses)
+    A(isoAt(e.date, 7 * 60 + 30), ADMIN, "expense.add", `${cap1(e.category)} ₹${e.amount.toLocaleString("en-IN")} — ${e.note}`);
   for (const cp of complaints) {
     A(cp.createdAt, userOf(c, cp.userId).name, "complaint.create", `${cp.code} ${cp.title}`);
     for (const r of cp.remarks) {
       const last = r === cp.remarks[cp.remarks.length - 1];
       if (r.by === "System") A(r.at, "System", "complaint.escalate", `${cp.code} escalated to warden after 48h`);
-      else if (r.role !== "student") A(r.at, r.by, cp.status === "resolved" && last ? "complaint.resolve" : "complaint.update", `${cp.code}: ${r.text}`);
+      else if (r.role !== "student")
+        A(r.at, r.by, cp.status === "resolved" && last ? "complaint.resolve" : "complaint.update", `${cp.code}: ${r.text}`);
     }
     if (cp.refunded) A(cp.resolvedAt!, ADMIN, "dispute.refund", `${cp.code}: refunded ₹${cp.refunded} to ${userOf(c, cp.userId).name}`);
   }

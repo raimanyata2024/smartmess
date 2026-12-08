@@ -5,7 +5,18 @@ import { rateLimit } from "@/lib/rate-limit";
 import { db, mutate } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { id } from "@/lib/crypto";
-import { audit, cutoffPassed, nextComplaintCode, notify, passToken, raiseDispute, setMealChoice, bookGuest, cancelGuest, triageComplaint } from "@/lib/logic";
+import {
+  audit,
+  cutoffPassed,
+  nextComplaintCode,
+  notify,
+  passToken,
+  raiseDispute,
+  setMealChoice,
+  bookGuest,
+  cancelGuest,
+  triageComplaint,
+} from "@/lib/logic";
 import { addDays, today } from "@/lib/time";
 import type { ComplaintCategory, Slot } from "@/lib/types";
 import { SLOTS } from "@/lib/types";
@@ -55,7 +66,16 @@ export async function topUpAction(amount: number, method: string): Promise<Resul
   mutate((d) => {
     const me = d.users.find((x) => x.id === u.id)!;
     me.wallet += amount;
-    d.txns.push({ id: id("t_"), userId: u.id, type: "topup", amount, paid: amount, note: `Wallet top-up via ${method}`, at: new Date().toISOString(), method });
+    d.txns.push({
+      id: id("t_"),
+      userId: u.id,
+      type: "topup",
+      amount,
+      paid: amount,
+      note: `Wallet top-up via ${method}`,
+      at: new Date().toISOString(),
+      method,
+    });
     notify(d, u.id, "Wallet recharged", `₹${amount} added via ${method}. New balance ₹${me.wallet}.`, "wallet");
   });
   revalidateAll();
@@ -71,7 +91,16 @@ export async function buyPlanAction(method: string): Promise<Result> {
     const me = d.users.find((x) => x.id === u.id)!;
     me.plan = "monthly";
     me.planValidUntil = monthEnd;
-    d.txns.push({ id: id("t_"), userId: u.id, type: "subscription", amount: 0, paid: price, note: `Monthly plan ${t.slice(0, 7)} (all meals)`, at: new Date().toISOString(), method });
+    d.txns.push({
+      id: id("t_"),
+      userId: u.id,
+      type: "subscription",
+      amount: 0,
+      paid: price,
+      note: `Monthly plan ${t.slice(0, 7)} (all meals)`,
+      at: new Date().toISOString(),
+      method,
+    });
     notify(d, u.id, "Monthly plan active", `All meals are covered until ${monthEnd}. Cancel before cutoff to earn rebates.`, "wallet");
     audit(d, me.name, "plan.buy", `Monthly plan till ${monthEnd}`);
   });
@@ -102,7 +131,16 @@ export async function rateMealAction(date: string, slot: Slot, stars: number, co
     return { ok: false, message: "You've already rated this meal." };
   const m = d0.menu.find((x) => x.date === date && x.slot === slot)!;
   mutate((d) => {
-    d.ratings.push({ id: id("r_"), userId: u.id, date, slot, dishId: m.dishId, stars, comment: comment.trim() || undefined, at: new Date().toISOString() });
+    d.ratings.push({
+      id: id("r_"),
+      userId: u.id,
+      date,
+      slot,
+      dishId: m.dishId,
+      stars,
+      comment: comment.trim() || undefined,
+      at: new Date().toISOString(),
+    });
   });
   revalidateAll();
   return { ok: true, message: "Thanks! Your rating goes straight to the kitchen." };
@@ -112,14 +150,27 @@ export async function complaintAction(category: ComplaintCategory, title: string
   const u = await requireUser(["student"]);
   const invalid = checkComplaint(category, String(title ?? ""), String(body ?? ""));
   if (invalid) return { ok: false, message: invalid };
-  if (!rateLimit(`complaint:${u.id}`, 5, 60 * 60_000).ok) return { ok: false, message: "You've raised 5 complaints in the last hour. Please wait before adding more." };
+  if (!rateLimit(`complaint:${u.id}`, 5, 60 * 60_000).ok)
+    return { ok: false, message: "You've raised 5 complaints in the last hour. Please wait before adding more." };
   // Gemini (or the keyword fallback) rates urgency and drafts a reply for staff before the ticket is saved
   const triage = await triageComplaint(category, title.trim(), body.trim());
   let code = "";
   mutate((d) => {
     code = nextComplaintCode(d);
     const now = new Date().toISOString();
-    d.complaints.unshift({ id: id("c_"), code, userId: u.id, category, title: title.trim(), body: body.trim(), status: "open", createdAt: now, updatedAt: now, remarks: [], triage });
+    d.complaints.unshift({
+      id: id("c_"),
+      code,
+      userId: u.id,
+      category,
+      title: title.trim(),
+      body: body.trim(),
+      status: "open",
+      createdAt: now,
+      updatedAt: now,
+      remarks: [],
+      triage,
+    });
     if (triage.safety) {
       // possible health risk: the warden hears about it now, not after the 48-hour escalation
       notify(d, "role:warden", `Food-safety alert ${code}`, `'${title.trim()}': ${triage.summary}`, "complaint");

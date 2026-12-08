@@ -58,7 +58,14 @@ export function setMealChoice(userId: string, date: string, slot: Slot, eating: 
       const rebate = subscribed ? d.settings.skipRebate[slot] : 0;
       const o = { id: id("o_"), userId, date, slot, createdAt: new Date().toISOString(), rebate } as DB["optOuts"][number];
       if (rebate) {
-        const t = { id: id("t_"), userId, type: "rebate" as const, amount: rebate, note: `Meal cancelled before cutoff — ${slot} ${date}`, at: o.createdAt };
+        const t = {
+          id: id("t_"),
+          userId,
+          type: "rebate" as const,
+          amount: rebate,
+          note: `Meal cancelled before cutoff — ${slot} ${date}`,
+          at: o.createdAt,
+        };
         d.txns.push(t);
         o.rebateTxnId = t.id;
         u.wallet += rebate;
@@ -72,11 +79,21 @@ export function setMealChoice(userId: string, date: string, slot: Slot, eating: 
     if (!existing) return { ok: true, message: "You're marked as eating." };
     if (existing.rebate && existing.rebateTxnId) {
       // reverse the rebate since the student is eating after all
-      d.txns.push({ id: id("t_"), userId, type: "rebate", amount: -existing.rebate, note: `Cancellation undone — ${slot} ${date}`, at: new Date().toISOString() });
+      d.txns.push({
+        id: id("t_"),
+        userId,
+        type: "rebate",
+        amount: -existing.rebate,
+        note: `Cancellation undone — ${slot} ${date}`,
+        at: new Date().toISOString(),
+      });
       u.wallet -= existing.rebate;
     }
     d.optOuts = d.optOuts.filter((o) => o !== existing);
-    return { ok: true, message: existing.rebate ? `Back on the list. ₹${existing.rebate} rebate reversed.` : "Back on the list — see you there!" };
+    return {
+      ok: true,
+      message: existing.rebate ? `Back on the list. ₹${existing.rebate} rebate reversed.` : "Back on the list — see you there!",
+    };
   });
 }
 

@@ -17,14 +17,31 @@ export default async function Warden() {
   const everEsc = d.complaints.filter((c) => c.escalatedAt);
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Warden desk" title="Escalations & Safety Alerts" subtitle={`Possible health risks arrive here the moment they are reported; other complaints arrive if the mess team hasn't resolved them within ${d.settings.escalationHours} hours.`} />
+      <PageHeader
+        eyebrow="Warden desk"
+        title="Escalations & Safety Alerts"
+        subtitle={`Possible health risks arrive here the moment they are reported; other complaints arrive if the mess team hasn't resolved them within ${d.settings.escalationHours} hours.`}
+      />
       <div className="grid gap-4 sm:grid-cols-4">
         <StatCard label="Waiting for you" value={esc.length} tone="red" />
         <StatCard label="Open safety alerts" value={d.complaints.filter(safety).length} tone="red" />
         <StatCard label="Escalated (all time)" value={everEsc.length} tone="amber" />
         <StatCard label="Resolved after escalation" value={everEsc.filter((c) => c.status === "resolved").length} tone="green" />
       </div>
-      <ComplaintList items={esc} names={names} escalationHours={d.settings.escalationHours} action={(c) => <ComplaintActions id={c.id} status={c.status} dispute={c.category === "billing_dispute"} refunded={!!c.refunded} suggestedReply={c.triage?.suggestedReply} />} />
+      <ComplaintList
+        items={esc}
+        names={names}
+        escalationHours={d.settings.escalationHours}
+        action={(c) => (
+          <ComplaintActions
+            id={c.id}
+            status={c.status}
+            dispute={c.category === "billing_dispute"}
+            refunded={!!c.refunded}
+            suggestedReply={c.triage?.suggestedReply}
+          />
+        )}
+      />
       <ReportCard report={d.reports?.[0]} />
     </div>
   );

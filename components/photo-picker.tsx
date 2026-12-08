@@ -10,7 +10,17 @@ import { DishPhoto } from "./dish-photo";
 import { setDishImageAction, uploadPhotoAction } from "@/app/actions";
 
 /** Grid of library photos; `suggested` ones (matched by name) are listed first and marked. */
-export function PhotoGrid({ photos, selected, onSelect, matchName }: { photos: Photo[]; selected?: string; onSelect: (url: string) => void; matchName?: string }) {
+export function PhotoGrid({
+  photos,
+  selected,
+  onSelect,
+  matchName,
+}: {
+  photos: Photo[];
+  selected?: string;
+  onSelect: (url: string) => void;
+  matchName?: string;
+}) {
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const suggested = matchName ? rankPhotos(matchName, photos).map((r) => r.photo) : [];
@@ -31,12 +41,21 @@ export function PhotoGrid({ photos, selected, onSelect, matchName }: { photos: P
             type="button"
             onClick={() => onSelect(p.url)}
             title={p.label}
-            className={cn("group relative aspect-square overflow-hidden rounded-xl border-2", selected === p.url ? "border-amber-400" : "border-transparent hover:border-slate-500")}
+            className={cn(
+              "group relative aspect-square overflow-hidden rounded-xl border-2",
+              selected === p.url ? "border-amber-400" : "border-transparent hover:border-slate-500",
+            )}
           >
             <DishPhoto src={p.url} alt={p.label} sizes="160px" />
-            <span className="absolute inset-x-0 bottom-0 truncate bg-slate-950/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">{p.label}</span>
-            {suggested && <span className="absolute right-1 top-1 rounded bg-amber-400 px-1 text-[9px] font-black text-slate-950">MATCH</span>}
-            {p.source === "upload" && <span className="absolute left-1 top-1 rounded bg-emerald-500 px-1 text-[9px] font-black text-white">YOURS</span>}
+            <span className="absolute inset-x-0 bottom-0 truncate bg-slate-950/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              {p.label}
+            </span>
+            {suggested && (
+              <span className="absolute right-1 top-1 rounded bg-amber-400 px-1 text-[9px] font-black text-slate-950">MATCH</span>
+            )}
+            {p.source === "upload" && (
+              <span className="absolute left-1 top-1 rounded bg-emerald-500 px-1 text-[9px] font-black text-white">YOURS</span>
+            )}
           </button>
         ))}
       </div>
@@ -54,23 +73,47 @@ export function UploadPhotoForm({ dishId, defaultLabel, onDone }: { dishId?: str
       onSubmit={(e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
-        run(() => uploadPhotoAction(fd), (ok) => { if (ok) { ref.current?.reset(); setPreview(""); onDone?.(); } });
+        run(
+          () => uploadPhotoAction(fd),
+          (ok) => {
+            if (ok) {
+              ref.current?.reset();
+              setPreview("");
+              onDone?.();
+            }
+          },
+        );
       }}
       className="space-y-3 rounded-xl border border-dashed p-3"
     >
-      <p className="flex items-center gap-2 text-sm font-bold"><Upload className="h-4 w-4 text-amber-500" /> Upload your own photo</p>
+      <p className="flex items-center gap-2 text-sm font-bold">
+        <Upload className="h-4 w-4 text-amber-500" /> Upload your own photo
+      </p>
       {dishId && <input type="hidden" name="dishId" value={dishId} />}
       <div className="flex items-center gap-3">
         {preview && (
-          // a local blob: preview of the file being uploaded, so there is nothing to optimise
-          // eslint-disable-next-line @next/next/no-img-element
+          // eslint-disable-next-line @next/next/no-img-element -- local blob: preview of the upload; next/image cannot optimise it
           <img src={preview} alt="Preview of the selected photo" className="h-14 w-14 rounded-lg object-cover" />
         )}
-        <input name="file" type="file" accept="image/jpeg,image/png,image/webp" required className="text-xs" onChange={(e) => { const f = e.target.files?.[0]; setPreview(f ? URL.createObjectURL(f) : ""); }} />
+        <input
+          name="file"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          required
+          className="text-xs"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            setPreview(f ? URL.createObjectURL(f) : "");
+          }}
+        />
       </div>
       <input name="label" defaultValue={defaultLabel} placeholder="What's in the photo? e.g. Rava Kesari" className="input" />
-      <p className="text-[11px] text-muted-foreground">JPG/PNG/WebP up to 3 MB. It&apos;s saved to the library, so future dishes with a similar name pick it automatically.</p>
-      <button disabled={pending} className={cn(btn.dark, btn.sm)}>{pending ? "Uploading…" : "Upload"}</button>
+      <p className="text-[11px] text-muted-foreground">
+        JPG/PNG/WebP up to 3 MB. It&apos;s saved to the library, so future dishes with a similar name pick it automatically.
+      </p>
+      <button disabled={pending} className={cn(btn.dark, btn.sm)}>
+        {pending ? "Uploading…" : "Upload"}
+      </button>
     </form>
   );
 }
@@ -82,13 +125,37 @@ export function DishPhotoButton({ dishId, name, current, photos }: { dishId: str
   return (
     <>
       <button onClick={() => setOpen(true)} className="text-[11px] font-bold text-amber-500 hover:underline">
-        <ImagePlus className="mr-1 inline h-3 w-3" />{current ? "Change photo" : "Add photo"}
+        <ImagePlus className="mr-1 inline h-3 w-3" />
+        {current ? "Change photo" : "Add photo"}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={`Photo for ${name}`} wide>
-        <PhotoGrid photos={photos} selected={current} matchName={name} onSelect={(url) => run(() => setDishImageAction(dishId, url), (ok) => ok && setOpen(false))} />
+        <PhotoGrid
+          photos={photos}
+          selected={current}
+          matchName={name}
+          onSelect={(url) =>
+            run(
+              () => setDishImageAction(dishId, url),
+              (ok) => ok && setOpen(false),
+            )
+          }
+        />
         <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-start">
           <UploadPhotoForm dishId={dishId} defaultLabel={name} onDone={() => setOpen(false)} />
-          {current && <button disabled={pending} onClick={() => run(() => setDishImageAction(dishId, null), (ok) => ok && setOpen(false))} className={cn(btn.ghost, btn.sm)}>Use emoji instead</button>}
+          {current && (
+            <button
+              disabled={pending}
+              onClick={() =>
+                run(
+                  () => setDishImageAction(dishId, null),
+                  (ok) => ok && setOpen(false),
+                )
+              }
+              className={cn(btn.ghost, btn.sm)}
+            >
+              Use emoji instead
+            </button>
+          )}
         </div>
       </Modal>
     </>
@@ -103,7 +170,9 @@ export function AutoPhotoField({ name, photos }: { name: string; photos: Photo[]
   const shown = picked ? photos.find((p) => p.url === picked) : auto;
   return (
     <div className="col-span-2">
-      <label className="label" htmlFor="f-image">Photo</label>
+      <label className="label" htmlFor="f-image">
+        Photo
+      </label>
       <input id="f-image" type="hidden" name="image" value={picked} />
       <div className="flex items-center gap-3 rounded-xl border p-2">
         {shown ? (
@@ -113,15 +182,45 @@ export function AutoPhotoField({ name, photos }: { name: string; photos: Photo[]
         )}
         <div className="flex-1 text-xs">
           {shown ? (
-            <p className="font-bold">{picked ? "Chosen: " : <><Sparkles className="mr-1 inline h-3 w-3 text-amber-500" />Auto-matched: </>}{shown.label}</p>
+            <p className="font-bold">
+              {picked ? (
+                "Chosen: "
+              ) : (
+                <>
+                  <Sparkles className="mr-1 inline h-3 w-3 text-amber-500" />
+                  Auto-matched:{" "}
+                </>
+              )}
+              {shown.label}
+            </p>
           ) : (
-            <p className="text-muted-foreground">{name ? "No matching photo — pick one or upload after saving." : "Type a dish name to auto-match a photo."}</p>
+            <p className="text-muted-foreground">
+              {name ? "No matching photo — pick one or upload after saving." : "Type a dish name to auto-match a photo."}
+            </p>
           )}
-          <button type="button" onClick={() => setBrowse((v) => !v)} className="mt-1 font-bold text-amber-500 hover:underline">{browse ? "Hide library" : "Choose from library"}</button>
-          {picked && <button type="button" onClick={() => setPicked("")} className="ml-3 font-bold text-muted-foreground hover:underline">Back to auto</button>}
+          <button type="button" onClick={() => setBrowse((v) => !v)} className="mt-1 font-bold text-amber-500 hover:underline">
+            {browse ? "Hide library" : "Choose from library"}
+          </button>
+          {picked && (
+            <button type="button" onClick={() => setPicked("")} className="ml-3 font-bold text-muted-foreground hover:underline">
+              Back to auto
+            </button>
+          )}
         </div>
       </div>
-      {browse && <div className="mt-3"><PhotoGrid photos={photos} selected={shown?.url} matchName={name} onSelect={(u) => { setPicked(u); setBrowse(false); }} /></div>}
+      {browse && (
+        <div className="mt-3">
+          <PhotoGrid
+            photos={photos}
+            selected={shown?.url}
+            matchName={name}
+            onSelect={(u) => {
+              setPicked(u);
+              setBrowse(false);
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

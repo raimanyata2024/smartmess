@@ -17,12 +17,25 @@ export function raiseDispute(userId: string, txnId: string, reason: string) {
     const code = nextComplaintCode(d);
     const now = new Date().toISOString();
     d.complaints.unshift({
-      id: id("c_"), code, userId, category: "billing_dispute",
+      id: id("c_"),
+      code,
+      userId,
+      category: "billing_dispute",
       title: `Dispute: ₹${-t.amount} charge — ${t.note}`,
       body: reason || "I don't think I ate this meal.",
-      status: "open", createdAt: now, updatedAt: now, scanId: scan?.id, remarks: [],
+      status: "open",
+      createdAt: now,
+      updatedAt: now,
+      scanId: scan?.id,
+      remarks: [],
     });
-    notify(d, "role:admin", `Billing dispute ${code}`, `${d.users.find((u) => u.id === userId)?.name} disputed a ₹${-t.amount} charge.`, "complaint");
+    notify(
+      d,
+      "role:admin",
+      `Billing dispute ${code}`,
+      `${d.users.find((u) => u.id === userId)?.name} disputed a ₹${-t.amount} charge.`,
+      "complaint",
+    );
     audit(d, d.users.find((u) => u.id === userId)!.name, "dispute.raise", `${code} on txn ${t.id}`);
     return { ok: true, message: `Dispute ${code} raised. You'll be refunded if it's upheld.` };
   });
@@ -42,9 +55,7 @@ export function runAutomations(now = Date.now()) {
   g.__smartmessAutoAt = now;
   const d = db();
   const hours = d.settings.escalationHours;
-  const due = d.complaints.filter(
-    (c) => (c.status === "open" || c.status === "in_progress") && hoursSince(c.createdAt) >= hours,
-  );
+  const due = d.complaints.filter((c) => (c.status === "open" || c.status === "in_progress") && hoursSince(c.createdAt) >= hours);
   if (!due.length) return;
   mutate((d) => {
     for (const c of d.complaints) {

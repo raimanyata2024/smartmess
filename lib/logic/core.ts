@@ -52,9 +52,7 @@ export function notify(d: DB, userId: Notification["userId"], title: string, bod
 }
 
 export function notificationsFor(u: User) {
-  return db().notifications.filter(
-    (n) => n.userId === u.id || n.userId === "all" || n.userId === `role:${u.role}`,
-  );
+  return db().notifications.filter((n) => n.userId === u.id || n.userId === "all" || n.userId === `role:${u.role}`);
 }
 
 /** Admin uploads first, so a mess's own photo wins over a stock one for the same dish. */

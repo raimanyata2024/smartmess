@@ -75,9 +75,27 @@ export function performScan(token: string, adminName: string, gate: string, slot
     }
     const m = d.menu.find((x) => x.date === date && x.slot === slot);
     const dish = m ? dishById(d, m.dishId) : undefined;
-    const scan: Scan = { id: id("sc_"), userId: u.id, date, slot, at: new Date().toISOString(), charge: planCovers ? 0 : price, mode: planCovers ? "plan" : "wallet", scannedBy: adminName, gate };
+    const scan: Scan = {
+      id: id("sc_"),
+      userId: u.id,
+      date,
+      slot,
+      at: new Date().toISOString(),
+      charge: planCovers ? 0 : price,
+      mode: planCovers ? "plan" : "wallet",
+      scannedBy: adminName,
+      gate,
+    };
     if (!planCovers) {
-      const t = { id: id("t_"), userId: u.id, type: "meal" as const, amount: -price, note: `${slot[0].toUpperCase() + slot.slice(1)} — ${dish?.name ?? "Meal"}`, at: scan.at, scanId: scan.id };
+      const t = {
+        id: id("t_"),
+        userId: u.id,
+        type: "meal" as const,
+        amount: -price,
+        note: `${slot[0].toUpperCase() + slot.slice(1)} — ${dish?.name ?? "Meal"}`,
+        at: scan.at,
+        scanId: scan.id,
+      };
       d.txns.push(t);
       scan.txnId = t.id;
       u.wallet -= price;

@@ -1,14 +1,33 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkBroadcast, checkComplaint, checkComplaintUpdate, checkExpense, checkGuest, checkStockMove, checkFoodRecord, checkLeave, checkMealChoice,
-  checkRating, checkRegistration, checkTopUp, isDateKey, parseSettings,
+  checkBroadcast,
+  checkComplaint,
+  checkComplaintUpdate,
+  checkExpense,
+  checkGuest,
+  checkStockMove,
+  checkFoodRecord,
+  checkLeave,
+  checkMealChoice,
+  checkRating,
+  checkRegistration,
+  checkTopUp,
+  isDateKey,
+  parseSettings,
 } from "@/lib/validate";
 import { DEFAULT_SETTINGS } from "@/lib/seed";
 
 const ok = null;
 
 describe("dates and meals", () => {
-  it.each([["2026-12-08", true], ["2026-02-30", false], ["08-12-2026", false], ["", false], [null, false], ["2026-12-08T00:00", false]])("isDateKey(%s) = %s", (v, want) => {
+  it.each([
+    ["2026-12-08", true],
+    ["2026-02-30", false],
+    ["08-12-2026", false],
+    ["", false],
+    [null, false],
+    ["2026-12-08T00:00", false],
+  ])("isDateKey(%s) = %s", (v, want) => {
     expect(isDateKey(v)).toBe(want);
   });
   it("rejects unknown meals and malformed dates", () => {
@@ -25,7 +44,18 @@ describe("dates and meals", () => {
 });
 
 describe("money", () => {
-  it.each([[500, ok], [50, ok], [10000, ok], [49, "err"], [10001, "err"], [-100, "err"], [NaN, "err"], [Infinity, "err"], [99.5, "err"], ["500", "err"]])("top-up %s", (v, want) => {
+  it.each([
+    [500, ok],
+    [50, ok],
+    [10000, ok],
+    [49, "err"],
+    [10001, "err"],
+    [-100, "err"],
+    [NaN, "err"],
+    [Infinity, "err"],
+    [99.5, "err"],
+    ["500", "err"],
+  ])("top-up %s", (v, want) => {
     const r = checkTopUp(v);
     if (want === ok) expect(r).toBe(ok);
     else expect(r).toMatch(/₹50/);
@@ -85,7 +115,12 @@ describe("registration", () => {
 describe("mess settings", () => {
   const form = (patch: Record<string, string> = {}) => {
     const s = DEFAULT_SETTINGS;
-    const v: Record<string, string> = { messName: s.messName, monthlyPlanPrice: String(s.monthlyPlanPrice), escalationHours: "48", qrWindowSeconds: "30" };
+    const v: Record<string, string> = {
+      messName: s.messName,
+      monthlyPlanPrice: String(s.monthlyPlanPrice),
+      escalationHours: "48",
+      qrWindowSeconds: "30",
+    };
     for (const slot of ["breakfast", "lunch", "snacks", "dinner"] as const) {
       v[`price_${slot}`] = String(s.mealPrices[slot]);
       v[`rebate_${slot}`] = String(s.skipRebate[slot]);

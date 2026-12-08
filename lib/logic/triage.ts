@@ -10,8 +10,62 @@ export const PRIORITIES: Priority[] = ["critical", "high", "normal", "low"];
 export const PRIORITY_RANK: Record<Priority, number> = { critical: 0, high: 1, normal: 2, low: 3 };
 
 // phrases, not single loose words: "smell of detergent" or "egg twice a week" must not raise an alarm
-const SAFETY = [" hair ", "insect", "cockroach", " worm", " a fly", "flies in", "lizard", "glass piece", "piece of glass", "plastic piece", "piece of plastic", " stone in", "metal piece", "food poisoning", "vomit", "diarrh", "stomach ache", "stomach pain", "fell sick", "got sick", "ill after", "allergic", "allergy", "rotten", "fungus", "mould", "mold", "foul smell", "bad smell", "smells off", "stale", "expired", "spoiled", "spoilt"];
-const HIGH = ["undercooked", "raw inside", "half cooked", " cold", "burnt", "dirty", "unclean", "wet", "charged twice", "double charge", "charged double", "wrongly charged", "refund", "rude", "ran out", "no food", "finished early", "over within"];
+const SAFETY = [
+  " hair ",
+  "insect",
+  "cockroach",
+  " worm",
+  " a fly",
+  "flies in",
+  "lizard",
+  "glass piece",
+  "piece of glass",
+  "plastic piece",
+  "piece of plastic",
+  " stone in",
+  "metal piece",
+  "food poisoning",
+  "vomit",
+  "diarrh",
+  "stomach ache",
+  "stomach pain",
+  "fell sick",
+  "got sick",
+  "ill after",
+  "allergic",
+  "allergy",
+  "rotten",
+  "fungus",
+  "mould",
+  "mold",
+  "foul smell",
+  "bad smell",
+  "smells off",
+  "stale",
+  "expired",
+  "spoiled",
+  "spoilt",
+];
+const HIGH = [
+  "undercooked",
+  "raw inside",
+  "half cooked",
+  " cold",
+  "burnt",
+  "dirty",
+  "unclean",
+  "wet",
+  "charged twice",
+  "double charge",
+  "charged double",
+  "wrongly charged",
+  "refund",
+  "rude",
+  "ran out",
+  "no food",
+  "finished early",
+  "over within",
+];
 const LOW = ["suggest", "request", "would be nice", "can we add", "can we have", "variety", "more options", "please include", "please add"];
 
 const has = (text: string, words: string[]) => words.find((w) => text.includes(w));
@@ -25,7 +79,8 @@ export function ruleTriage(category: ComplaintCategory, title: string, body: str
   const lowWord = has(t, LOW);
   if (safetyWord && category !== "billing_dispute") priority = "critical";
   else if (category === "billing_dispute" || category === "hygiene") priority = "high";
-  else if (lowWord && !highWord) priority = "low"; // a request, not a failure
+  else if (lowWord && !highWord)
+    priority = "low"; // a request, not a failure
   else if (highWord) priority = "high";
   const summary = clean(title, 120);
   const reply =
@@ -36,7 +91,20 @@ export function ruleTriage(category: ComplaintCategory, title: string, body: str
         : priority === "high"
           ? "Thanks for flagging this. We've passed it to the kitchen supervisor and will update you after the next meal."
           : "Thanks for the feedback. The mess committee will review it at the next weekly meeting.";
-  return { priority, safety: priority === "critical", summary, suggestedReply: reply, reason: safetyWord ? `mentions "${safetyWord.trim()}"` : priority === "high" && highWord ? `mentions "${highWord.trim()}"` : priority === "low" ? "reads as a suggestion" : `category: ${category}`, source: "rules" };
+  return {
+    priority,
+    safety: priority === "critical",
+    summary,
+    suggestedReply: reply,
+    reason: safetyWord
+      ? `mentions "${safetyWord.trim()}"`
+      : priority === "high" && highWord
+        ? `mentions "${highWord.trim()}"`
+        : priority === "low"
+          ? "reads as a suggestion"
+          : `category: ${category}`,
+    source: "rules",
+  };
 }
 
 const SYSTEM = `You triage complaints for a university hostel mess (canteen) in India.
@@ -60,7 +128,10 @@ const SCHEMA = {
 /** Gemini triage, validated; falls back to rules. A safety keyword can raise Gemini's priority but never lower it. */
 export async function triageComplaint(category: ComplaintCategory, title: string, body: string): Promise<Triage> {
   const rules = ruleTriage(category, title, body);
-  const ai = await geminiJson<Partial<Triage>>(`Category chosen by student: ${category}\nTitle: ${title}\nDetails: ${body}`, { system: SYSTEM, schema: SCHEMA });
+  const ai = await geminiJson<Partial<Triage>>(`Category chosen by student: ${category}\nTitle: ${title}\nDetails: ${body}`, {
+    system: SYSTEM,
+    schema: SCHEMA,
+  });
   if (!ai || !PRIORITIES.includes(ai.priority as Priority) || !clean(ai.summary, 160) || !clean(ai.suggestedReply, 400)) {
     return { ...rules, trail: { rules: rules.priority, rulesReason: rules.reason, overridden: false } };
   }

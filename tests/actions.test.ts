@@ -22,9 +22,19 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 import {
-  complaintAction, weeklyReportAction, bookGuestAction,
-  changePasswordAction, disputeAction, getPassTokenAction, loginAction, scanAction, settingsAction,
-  setMenuAction, stockAction, topUpAction, updateComplaintAction,
+  complaintAction,
+  weeklyReportAction,
+  bookGuestAction,
+  changePasswordAction,
+  disputeAction,
+  getPassTokenAction,
+  loginAction,
+  scanAction,
+  settingsAction,
+  setMenuAction,
+  stockAction,
+  topUpAction,
+  updateComplaintAction,
 } from "@/app/actions";
 import { signSession, verifySession } from "@/lib/auth";
 import { id } from "@/lib/crypto";
@@ -54,8 +64,17 @@ async function redirectOf(p: Promise<unknown>): Promise<string> {
 }
 function newStudent(wallet: number): User {
   const u: User = {
-    id: id("u_t"), name: "Test Student", email: `${id()}@test.edu`, passwordHash: "x", role: "student",
-    rollNo: id("R"), plan: "payg", wallet, qrSecret: id(), diet: "veg", createdAt: NOW.toISOString(),
+    id: id("u_t"),
+    name: "Test Student",
+    email: `${id()}@test.edu`,
+    passwordHash: "x",
+    role: "student",
+    rollNo: id("R"),
+    plan: "payg",
+    wallet,
+    qrSecret: id(),
+    diet: "veg",
+    createdAt: NOW.toISOString(),
   };
   mutate((d) => d.users.push(u));
   return u;

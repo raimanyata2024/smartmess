@@ -8,8 +8,15 @@ export const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/smar
 const FILE = path.join(DATA_DIR, "db.json");
 const VERSION = 6;
 
-const g = globalThis as unknown as { __smartmessDb?: DB; __smartmessRev?: number; __smartmessMemo?: Map<string, { rev: number; value: unknown }>; __smartmessAutoAt?: number };
-const bump = () => { g.__smartmessRev = (g.__smartmessRev ?? 0) + 1; };
+const g = globalThis as unknown as {
+  __smartmessDb?: DB;
+  __smartmessRev?: number;
+  __smartmessMemo?: Map<string, { rev: number; value: unknown }>;
+  __smartmessAutoAt?: number;
+};
+const bump = () => {
+  g.__smartmessRev = (g.__smartmessRev ?? 0) + 1;
+};
 
 function load(): DB {
   if (g.__smartmessDb) return g.__smartmessDb;

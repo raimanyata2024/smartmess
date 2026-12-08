@@ -12,7 +12,15 @@ import { audit, notify, performScan, allPhotos, buildWeeklyReport } from "@/lib/
 import { today } from "@/lib/time";
 import { matchPhoto, tagsFromName } from "@/lib/image-library";
 import type { ComplaintStatus, Expense, Slot } from "@/lib/types";
-import { checkBroadcast, checkComplaintUpdate, checkStockMove, checkExpense, checkFoodRecord, checkMealChoice, parseSettings } from "@/lib/validate";
+import {
+  checkBroadcast,
+  checkComplaintUpdate,
+  checkStockMove,
+  checkExpense,
+  checkFoodRecord,
+  checkMealChoice,
+  parseSettings,
+} from "@/lib/validate";
 import { revalidateAll } from "./shared";
 import type { Result } from "./shared";
 
@@ -23,7 +31,12 @@ export async function scanAction(token: string, gate: string, slot?: Slot) {
   return r;
 }
 
-export async function updateComplaintAction(complaintId: string, status: ComplaintStatus, remark: string, refund: boolean): Promise<Result> {
+export async function updateComplaintAction(
+  complaintId: string,
+  status: ComplaintStatus,
+  remark: string,
+  refund: boolean,
+): Promise<Result> {
   const u = await requireUser(["admin", "warden"]);
   const invalid = checkComplaintUpdate(status, String(remark ?? ""));
   if (invalid) return { ok: false, message: invalid };
@@ -39,7 +52,15 @@ export async function updateComplaintAction(complaintId: string, status: Complai
         const student = d.users.find((x) => x.id === c.userId)!;
         student.wallet += scan.charge;
         c.refunded = scan.charge;
-        d.txns.push({ id: id("t_"), userId: c.userId, type: "dispute_refund", amount: scan.charge, note: `Dispute ${c.code} upheld — refund`, at: now, scanId: scan.id });
+        d.txns.push({
+          id: id("t_"),
+          userId: c.userId,
+          type: "dispute_refund",
+          amount: scan.charge,
+          note: `Dispute ${c.code} upheld — refund`,
+          at: now,
+          scanId: scan.id,
+        });
         refundMsg = ` ₹${scan.charge} refunded.`;
         audit(d, u.name, "dispute.refund", `${c.code}: ₹${scan.charge} to ${student.name}`);
       }
@@ -83,14 +104,23 @@ export async function addDishAction(_: unknown, form: FormData): Promise<Result>
   const image = (known ? picked : undefined) ?? matchPhoto(name, allPhotos())?.url;
   mutate((d) => {
     d.dishes.push({
-      id: id("dish_"), name, description: String(form.get("description") || "").trim(),
-      veg: form.get("veg") !== "nonveg", kcal: Number(form.get("kcal") || 0), protein: Number(form.get("protein") || 0),
-      emoji: String(form.get("emoji") || "🍽️").trim() || "🍽️", image, ingredients: [],
+      id: id("dish_"),
+      name,
+      description: String(form.get("description") || "").trim(),
+      veg: form.get("veg") !== "nonveg",
+      kcal: Number(form.get("kcal") || 0),
+      protein: Number(form.get("protein") || 0),
+      emoji: String(form.get("emoji") || "🍽️").trim() || "🍽️",
+      image,
+      ingredients: [],
     });
     audit(d, u.name, "dish.create", `${name}${image ? ` (photo ${image})` : ""}`);
   });
   revalidateAll();
-  return { ok: true, message: image ? `${name} added with a matching photo.` : `${name} added — no matching photo, upload one from the dish library.` };
+  return {
+    ok: true,
+    message: image ? `${name} added with a matching photo.` : `${name} added — no matching photo, upload one from the dish library.`,
+  };
 }
 
 export async function setDishImageAction(dishId: string, url: string | null): Promise<Result> {
@@ -151,7 +181,12 @@ export async function foodRecordAction(date: string, slot: Slot, preparedKg: num
   return { ok: true, message: `Logged. Wastage ${((leftoverKg / preparedKg) * 100).toFixed(1)}%.` };
 }
 
-export async function stockAction(itemId: string, delta: number, reason: "purchase" | "consumed" | "wasted" | "adjust", note: string): Promise<Result> {
+export async function stockAction(
+  itemId: string,
+  delta: number,
+  reason: "purchase" | "consumed" | "wasted" | "adjust",
+  note: string,
+): Promise<Result> {
   const u = await requireUser(["admin"]);
   const invalid = checkStockMove(delta, reason, String(note ?? ""));
   if (invalid) return { ok: false, message: invalid };
@@ -163,7 +198,14 @@ export async function stockAction(itemId: string, delta: number, reason: "purcha
     it.qty = +(it.qty + signed).toFixed(2);
     const cost = reason === "purchase" ? Math.round(Math.abs(delta) * it.costPerUnit) : 0;
     d.stockMoves.unshift({ id: id("sm_"), itemId, delta: signed, reason, cost, at: new Date().toISOString(), note });
-    if (cost) d.expenses.push({ id: id("e_"), date: today(), category: "groceries", amount: cost, note: `${it.name} ×${Math.abs(delta)} ${it.unit}` });
+    if (cost)
+      d.expenses.push({
+        id: id("e_"),
+        date: today(),
+        category: "groceries",
+        amount: cost,
+        note: `${it.name} ×${Math.abs(delta)} ${it.unit}`,
+      });
     if (it.qty < it.minQty) notify(d, "role:admin", `Low stock: ${it.name}`, `${it.qty} ${it.unit} left (minimum ${it.minQty}).`, "system");
     audit(d, u.name, `stock.${reason}`, `${it.name} ${signed > 0 ? "+" : ""}${signed} ${it.unit}`);
     return { ok: true, message: `${it.name}: ${it.qty} ${it.unit} in stock.` };
@@ -178,9 +220,13 @@ export async function addInventoryItemAction(_: unknown, form: FormData): Promis
   if (!name) return { ok: false, message: "Name is required." };
   mutate((d) => {
     d.inventory.push({
-      id: id("inv_"), name, unit: (String(form.get("unit")) as "kg" | "L" | "pcs") || "kg",
-      qty: Number(form.get("qty") || 0), minQty: Number(form.get("minQty") || 0),
-      costPerUnit: Number(form.get("cost") || 0), category: String(form.get("category") || "Other"),
+      id: id("inv_"),
+      name,
+      unit: (String(form.get("unit")) as "kg" | "L" | "pcs") || "kg",
+      qty: Number(form.get("qty") || 0),
+      minQty: Number(form.get("minQty") || 0),
+      costPerUnit: Number(form.get("cost") || 0),
+      category: String(form.get("category") || "Other"),
     });
     audit(d, u.name, "stock.create", name);
   });
@@ -227,14 +273,21 @@ export async function broadcastAction(title: string, body: string): Promise<Resu
 /** Writes this week's mess report (Gemini, or a template from the same numbers) and keeps the last 8. */
 export async function weeklyReportAction(): Promise<Result> {
   const u = await requireUser(["admin", "warden"]);
-  if (!rateLimit(`report:${u.id}`, 6, 60 * 60_000).ok) return { ok: false, message: "You've generated 6 reports in the last hour. Try again later." };
+  if (!rateLimit(`report:${u.id}`, 6, 60 * 60_000).ok)
+    return { ok: false, message: "You've generated 6 reports in the last hour. Try again later." };
   const report = await buildWeeklyReport(u.name);
   mutate((d) => {
     d.reports = [report, ...(d.reports ?? [])].slice(0, 8);
     audit(d, u.name, "report.generate", `Weekly report for week ending ${report.weekEnding} (${report.source})`);
   });
   revalidateAll();
-  return { ok: true, message: report.source === "gemini" ? "Weekly report written by Gemini from this week's data." : "Weekly report generated from this week's data." };
+  return {
+    ok: true,
+    message:
+      report.source === "gemini"
+        ? "Weekly report written by Gemini from this week's data."
+        : "Weekly report generated from this week's data.",
+  };
 }
 
 export async function resetDemoAction(): Promise<Result> {

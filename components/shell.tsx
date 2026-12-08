@@ -1,17 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
-  LayoutDashboard, Calendar, UtensilsCrossed, Star, AlertCircle, CreditCard, Bell, User, Settings,
-  Headphones, Menu, X, LogOut, QrCode, Users2, ScanLine, Trash2, Package, LineChart, Brain, Landmark,
-  ShieldAlert, Clock3, Search, ChefHat, UserPlus,
+  LayoutDashboard,
+  Calendar,
+  UtensilsCrossed,
+  Star,
+  AlertCircle,
+  CreditCard,
+  Bell,
+  User,
+  Settings,
+  Headphones,
+  Menu,
+  X,
+  LogOut,
+  QrCode,
+  Users2,
+  ScanLine,
+  Trash2,
+  Package,
+  LineChart,
+  Brain,
+  Landmark,
+  ShieldAlert,
+  Clock3,
+  ChefHat,
+  UserPlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./client-ui";
 import { logoutAction } from "@/app/actions";
+import { PageSearch } from "./page-search";
 
 type Item = { href: string; label: string; icon: typeof LayoutDashboard; badge?: boolean };
 
@@ -54,7 +77,11 @@ const NAV: Record<string, Item[]> = {
 };
 
 export function Shell({
-  role, user, unread, messName, children,
+  role,
+  user,
+  unread,
+  messName,
+  children,
 }: {
   role: "student" | "admin" | "warden";
   user: { name: string; sub: string };
@@ -68,11 +95,25 @@ export function Shell({
   const roleLabel = role === "student" ? "STUDENT" : role === "admin" ? "ADMIN" : "WARDEN";
   const notifHref = items.find((i) => i.badge)!.href;
 
-  const sidebar = <Sidebar items={items} roleLabel={roleLabel} pathname={pathname} unread={unread} messName={messName} onNavigate={() => setOpen(false)} />;
+  const sidebar = (
+    <Sidebar
+      items={items}
+      roleLabel={roleLabel}
+      pathname={pathname}
+      unread={unread}
+      messName={messName}
+      onNavigate={() => setOpen(false)}
+    />
+  );
 
   return (
     <div className="flex min-h-dvh">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-amber-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950">Skip to content</a>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-amber-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950"
+      >
+        Skip to content
+      </a>
       <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 lg:block">{sidebar}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
@@ -82,28 +123,46 @@ export function Shell({
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur sm:px-6">
-          <button className="grid h-10 w-10 place-items-center rounded-xl border lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+          <button
+            className="grid h-10 w-10 place-items-center rounded-xl border lg:hidden"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+          >
             <Menu className="h-5 w-5" />
           </button>
           <PageSearch items={items} />
           <div className="ml-auto flex items-center gap-2">
             {role === "student" && (
-              <Link href="/student/pass" className="hidden items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:inline-flex">
+              <Link
+                href="/student/pass"
+                className="hidden items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:inline-flex"
+              >
                 <QrCode className="h-4 w-4" /> Show Pass
               </Link>
             )}
             {role === "admin" && (
-              <Link href="/admin/scanner" className="hidden items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:inline-flex">
+              <Link
+                href="/admin/scanner"
+                className="hidden items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:inline-flex"
+              >
                 <ScanLine className="h-4 w-4" /> Scan Pass
               </Link>
             )}
             <Link href={notifHref} className="relative grid h-10 w-10 place-items-center rounded-xl border" aria-label="Notifications">
               <Bell className="h-4 w-4" />
-              {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-950">{unread}</span>}
+              {unread > 0 && (
+                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-950">
+                  {unread}
+                </span>
+              )}
             </Link>
             <div className="hidden items-center gap-2.5 rounded-xl border px-2.5 py-1.5 sm:flex">
               <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-amber-400 to-emerald-500 text-xs font-black text-slate-950">
-                {user.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
+                {user.name
+                  .split(" ")
+                  .map((p) => p[0])
+                  .slice(0, 2)
+                  .join("")}
               </span>
               <div className="leading-tight">
                 <p className="text-xs font-bold">{user.name}</p>
@@ -117,7 +176,9 @@ export function Shell({
             </form>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8">
+          {children}
+        </main>
       </div>
     </div>
   );
@@ -126,7 +187,21 @@ export function Shell({
 type NavItem = (typeof NAV)[keyof typeof NAV][number];
 
 /** Role-specific navigation, theme switch and help box. */
-function Sidebar({ items, roleLabel, pathname, unread, messName, onNavigate }: { items: NavItem[]; roleLabel: string; pathname: string; unread: number; messName: string; onNavigate: () => void }) {
+function Sidebar({
+  items,
+  roleLabel,
+  pathname,
+  unread,
+  messName,
+  onNavigate,
+}: {
+  items: NavItem[];
+  roleLabel: string;
+  pathname: string;
+  unread: number;
+  messName: string;
+  onNavigate: () => void;
+}) {
   return (
     <div className="flex h-full min-h-0 flex-col justify-between border-r border-slate-800 bg-slate-900 p-4 text-slate-300 dark:bg-slate-950">
       <div className="flex min-h-0 flex-1 flex-col">
@@ -138,12 +213,18 @@ function Sidebar({ items, roleLabel, pathname, unread, messName, onNavigate }: {
                 <span className="text-xl font-extrabold tracking-tight text-white">
                   Smart<span className="text-emerald-400">Mess</span>
                 </span>
-                <span className="rounded border border-emerald-500/30 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">{roleLabel}</span>
+                <span className="rounded border border-emerald-500/30 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
+                  {roleLabel}
+                </span>
               </div>
               <p className="text-[11px] font-medium tracking-wide text-slate-400">Campus Dining OS</p>
             </div>
           </Link>
-          <button className="grid h-10 w-10 place-items-center rounded-xl hover:bg-slate-800 lg:hidden" onClick={onNavigate} aria-label="Close menu">
+          <button
+            className="grid h-10 w-10 place-items-center rounded-xl hover:bg-slate-800 lg:hidden"
+            onClick={onNavigate}
+            aria-label="Close menu"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -162,11 +243,20 @@ function Sidebar({ items, roleLabel, pathname, unread, messName, onNavigate }: {
                 )}
               >
                 <span className="flex items-center gap-3">
-                  <Icon className={cn("h-4 w-4 shrink-0", active ? "stroke-[2.5] text-slate-950" : "text-slate-400 group-hover:text-amber-400")} />
+                  <Icon
+                    className={cn("h-4 w-4 shrink-0", active ? "stroke-[2.5] text-slate-950" : "text-slate-400 group-hover:text-amber-400")}
+                  />
                   {item.label}
                 </span>
                 {item.badge && unread > 0 && (
-                  <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", active ? "bg-slate-950 text-amber-400" : "bg-amber-400 text-slate-950")}>{unread}</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                      active ? "bg-slate-950 text-amber-400" : "bg-amber-400 text-slate-950",
+                    )}
+                  >
+                    {unread}
+                  </span>
                 )}
               </Link>
             );
@@ -190,32 +280,5 @@ function Sidebar({ items, roleLabel, pathname, unread, messName, onNavigate }: {
         </div>
       </div>
     </div>
-  );
-}
-
-/** Jump to a page by typing part of its name. */
-function PageSearch({ items }: { items: NavItem[] }) {
-  const router = useRouter();
-  const [q, setQ] = useState("");
-  return (
-    <form
-      className="relative hidden max-w-md flex-1 md:block"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const hit = items.find((i) => i.label.toLowerCase().includes(q.toLowerCase()));
-        if (hit) router.push(hit.href);
-      }}
-    >
-      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-      <input
-        list="nav-search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Search pages (menu, complaints, wallet…)"
-        aria-label="Search pages"
-        className="input !rounded-xl !py-2 pl-9"
-      />
-      <datalist id="nav-search">{items.map((i) => <option key={i.href} value={i.label} />)}</datalist>
-    </form>
   );
 }
