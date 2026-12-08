@@ -22,12 +22,37 @@ College messes feed hundreds of students a day, but most still run on paper regi
 
 ## 3. Target audience & personas
 
-| Persona | Who | What they need |
+### Who actually benefits
+
+| Who | Today's pain | What SmartMess gives them |
 | --- | --- | --- |
-| **Aarav, 2nd-year student (pay-per-meal)** | Eats irregularly because of labs; tops up a wallet | Pay only for meals eaten, proof of every charge, skip queues |
+| **Hostel students** (anyone who eats at a college or university mess) | Pay for meals they skip, can't prove a wrong charge, wait in long queues, complaints go nowhere | Pay only for what they eat or get rebates for cancelled meals, proof behind every charge with one-click disputes, a quiet time to go, suggestions that learn their routine, complaints that escalate automatically |
+| **Mess managers & catering contractors** | Cook a fixed amount and waste food, proxy/shared tokens, paper registers, unpredictable grocery buying | Tomorrow's headcount and a ready shopping list, fraud-proof QR entry, live stock and wastage, an auditable ledger and CSV exports |
+| **Kitchen & counter staff** | Rushes at peak hours, no idea how many will turn up | Plates-to-cook per meal, a scanner that decides in under a second, the busiest window to open a second counter |
+| **Wardens & hostel administration** | No visibility into the mess, complaints reach them too late | Complaints the mess didn't fix in 48 h land on their desk automatically, full access to the accounts |
+| **Mess committees, student councils & parents** | Fees are paid with no idea where the money goes | A public board of income, expenses and wastage that every student can see |
+
+### Personas used in the demo
+
+| Persona | Situation | What they need |
+| --- | --- | --- |
+| **Aarav, 2nd-year student (pay-per-meal)** | Eats irregularly because of labs; tops up a wallet | Pay only for meals eaten, proof of every charge, a warning before the wallet runs out |
 | **Priya, 1st-year student (monthly plan)** | Eats most meals, goes home some weekends | Cancel meals ahead and get money back, quick entry |
-| **Raghav, mess manager** | Runs the kitchen and the counters | Know how many will eat tomorrow, what to buy, stop fraud, track money and waste |
-| **Dr. Menon, hostel warden** | Oversees the mess | See complaints the mess ignored, check the accounts |
+| **Raghav Rao, mess manager** | Runs the kitchen and the counters | Know how many will eat tomorrow, what to buy, stop fraud, track money and waste |
+| **Dr. Shalini Menon, hostel warden** | Oversees the mess | See complaints the mess ignored, check the accounts |
+
+### Demo accounts available
+
+Open https://smartmess-two.vercel.app/login and click a one-click demo button, or sign in with the details below. Each account comes with about 5 weeks of realistic history.
+
+| Demo button | Persona | Email | Password | What to try |
+| --- | --- | --- | --- | --- |
+| **Student (Wallet)** | Aarav Sharma — pay-per-meal | `aarav@campus.edu` | `student123` | Smart suggestions (wallet run-out date, Friday-snacks skip habit), rotating QR pass, "Why was I charged?" and a refunded dispute, mess leave |
+| **Student (Monthly)** | Priya Iyer — monthly plan | `priya@campus.edu` | `student123` | Skip Saturday breakfast for a ₹30 rebate, upcoming leave with rebates, plan-savings advice, her complaints with staff replies |
+| **Mess Admin** | Raghav Rao — mess manager | `admin@campus.edu` | `admin123` | QR scanner, headcount forecast and shopping list, inventory, wastage, complaints and disputes, finance and audit log, CSV exports, settings |
+| **Warden** | Dr. Shalini Menon — hostel warden | `warden@campus.edu` | `warden123` | Escalated complaints (including ones she has replied to), the full complaint history with billing disputes, mess accounts, escalation alerts |
+
+_These are demo accounts created by the seed data for evaluation, not real credentials. The live demo resets its data when the server restarts._
 
 ## 4. Proposed solution
 
@@ -85,16 +110,7 @@ All decisions live in [`lib/logic.ts`](lib/logic.ts) and are covered by tests.
 
 ## 7. How it works (features and usage)
 
-Open the app and use the one-click demo buttons on `/login`:
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Student — pay-per-meal | `aarav@campus.edu` | `student123` |
-| Student — monthly plan | `priya@campus.edu` | `student123` |
-| Mess admin | `admin@campus.edu` | `admin123` |
-| Hostel warden | `warden@campus.edu` | `warden123` |
-
-_These are demo accounts created by the seed script for evaluation, not real credentials._
+Use the one-click demo buttons on `/login` (accounts and what to try with each are listed in [section 3](#demo-accounts-available)).
 
 **Try the main flow**
 1. As a student open **Meal Pass (QR)** — the code and timer refresh every 30 s. Expand "Demo: copy token" and copy it.
