@@ -98,7 +98,7 @@ describe("complaint triage — Gemini", () => {
     expect((await triageComplaint("service", "Slow", "Queue was long")).source).toBe("rules");
   });
 
-  it("retries once on the backup model when the main model is overloaded", async () => {
+  it("retries after a short pause when Google is busy (503)", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     const ok = { priority: "normal", safety: false, summary: "Long queue at lunch.", suggestedReply: "We'll open a second counter.", reason: "service delay" };
     const fn = vi.fn()
@@ -109,6 +109,20 @@ describe("complaint triage — Gemini", () => {
     expect(t.source).toBe("gemini");
     expect(fn).toHaveBeenCalledTimes(2);
     expect(String(fn.mock.calls[1][0])).toContain("flash-lite");
+  });
+
+  it("asks for minimal thinking, and drops it if the model rejects that setting", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    const ok = { priority: "low", safety: false, summary: "Wants more pickle.", suggestedReply: "Noted.", reason: "preference" };
+    const fn = vi.fn()
+      .mockResolvedValueOnce(new Response('{"error":{"message":"thinking_level is not supported"}}', { status: 400 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(ok) }] } }] }), { status: 200 }));
+    vi.stubGlobal("fetch", fn);
+    expect((await triageComplaint("other", "Pickle", "More pickle please")).source).toBe("gemini");
+    const first = JSON.parse(String((fn.mock.calls[0][1] as RequestInit).body));
+    const second = JSON.parse(String((fn.mock.calls[1][1] as RequestInit).body));
+    expect(first.generationConfig.thinkingConfig).toEqual({ thinkingLevel: "minimal" });
+    expect(second.generationConfig.thinkingConfig).toBeUndefined();
   });
 
   it("falls back when the network fails", async () => {

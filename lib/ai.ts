@@ -7,10 +7,12 @@
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 
 export const aiEnabled = () => Boolean(process.env.GEMINI_API_KEY);
-export const aiModel = () => process.env.GEMINI_MODEL || "gemini-flash-latest";
-/** Lighter model tried once when the main one is overloaded (429/5xx), which happens at peak hours. */
-export const aiBackupModel = () => process.env.GEMINI_BACKUP_MODEL || "gemini-3.5-flash-lite";
+export const aiModel = () => process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+/** Second model, tried when the main one is overloaded or too slow (peak-hour 503s are common). */
+export const aiBackupModel = () => process.env.GEMINI_BACKUP_MODEL || "gemini-flash-latest";
 const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+const PER_ATTEMPT_MS = 7000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 interface GeminiOptions {
   /** instructions the model must follow regardless of what the user text says */
@@ -20,45 +22,64 @@ interface GeminiOptions {
   timeoutMs?: number;
 }
 
-/** Returns parsed JSON from Gemini, or null on any failure (no key, timeout, bad output). */
+type Attempt = { model: string; thinking: boolean; delayMs: number };
+type Outcome = { ok: true; text: string } | { ok: false; status: number; detail: string };
+
+async function callOnce(key: string, a: Attempt, payload: Record<string, unknown>, ms: number): Promise<Outcome> {
+  const generationConfig = { ...(payload.generationConfig as object), ...(a.thinking ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}) };
+  const res = await fetch(`${API}/${encodeURIComponent(a.model)}:generateContent`, {
+    method: "POST",
+    signal: AbortSignal.timeout(ms),
+    headers: { "content-type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({ ...payload, generationConfig }),
+    cache: "no-store",
+  });
+  if (!res.ok) return { ok: false, status: res.status, detail: (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200) };
+  const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+  const text = data.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? "").join("") ?? "";
+  return { ok: true, text };
+}
+
+/**
+ * Returns parsed JSON from Gemini, or null on any failure (no key, timeout, bad output).
+ * Tries the fast main model with minimal thinking, retries it once after a short pause if Google
+ * is busy, then tries the backup model — all inside one time budget.
+ */
 export async function geminiJson<T>(prompt: string, { system, schema, timeoutMs = 9000 }: GeminiOptions): Promise<T | null> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs); // one budget shared by both attempts
-  const body = JSON.stringify({
+  const deadline = Date.now() + timeoutMs;
+  const payload = {
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: prompt }] }],
-    generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: "application/json", responseSchema: schema },
-  });
-  const models = [...new Set([aiModel(), aiBackupModel()])];
-  try {
-    for (const [i, model] of models.entries()) {
-      const res = await fetch(`${API}/${encodeURIComponent(model)}:generateContent`, {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body,
-        cache: "no-store",
-      });
-      if (!res.ok) {
-        const retry = RETRYABLE.has(res.status) && i < models.length - 1;
-        const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
-        console.warn(`[ai] ${model} returned ${res.status} (${detail}); ${retry ? "trying the backup model" : "using the rule-based fallback"}`);
-        if (retry) continue;
-        return null;
-      }
-      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-      const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-      return JSON.parse(text) as T;
+    generationConfig: { temperature: 0.2, maxOutputTokens: 2048, responseMimeType: "application/json", responseSchema: schema },
+  };
+  const main = aiModel();
+  const backup = aiBackupModel();
+  const queue: Attempt[] = [
+    { model: main, thinking: true, delayMs: 0 },
+    { model: main, thinking: true, delayMs: 700 },
+    ...(backup !== main ? [{ model: backup, thinking: true, delayMs: 0 }] : []),
+  ];
+  for (let i = 0; i < queue.length; i++) {
+    const a = queue[i];
+    if (a.delayMs) await sleep(a.delayMs);
+    const left = deadline - Date.now();
+    if (left < 1000) break;
+    try {
+      const r = await callOnce(key, a, payload, Math.min(left, PER_ATTEMPT_MS));
+      if (r.ok) return JSON.parse(r.text) as T;
+      console.warn(`[ai] ${a.model} returned ${r.status} (${r.detail})`);
+      // some models don't accept a thinking level: retry the same model once without it
+      if (r.status === 400 && a.thinking && /thinking/i.test(r.detail)) queue.splice(i + 1, 0, { ...a, thinking: false, delayMs: 0 });
+      else if (!RETRYABLE.has(r.status)) break;
+    } catch (e) {
+      console.warn(`[ai] ${a.model} failed (${(e as Error).name})`);
+      if ((e as Error).name === "SyntaxError") break; // the model answered but not with valid JSON
     }
-    return null;
-  } catch (e) {
-    console.warn(`[ai] Gemini call failed (${(e as Error).name}); using the rule-based fallback`);
-    return null;
-  } finally {
-    clearTimeout(timer);
   }
+  console.warn("[ai] using the rule-based fallback");
+  return null;
 }
 
 /** Trims model output to a plain single-paragraph string of at most `max` characters. */

@@ -379,7 +379,7 @@ All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`,
 - **Dish warning:** an upcoming dish you rated ≤ 2★, at a meal you usually attend.
 - Every suggestion states the evidence it used, and nothing is suggested without enough history.
 
-**AI complaint triage** ([`lib/logic/triage.ts`](lib/logic/triage.ts)) — when a student files a complaint, the server sends the category, title and text to **Gemini** (`gemini-flash-latest`, JSON mode with a response schema) and gets back `priority` (critical / high / normal / low), `safety`, a staff summary and a draft reply.
+**AI complaint triage** ([`lib/logic/triage.ts`](lib/logic/triage.ts)) — when a student files a complaint, the server sends the category, title and text to **Gemini** (`gemini-3.5-flash-lite` with minimal thinking, JSON mode with a response schema; one retry if Google is busy, then `gemini-flash-latest` as a backup) and gets back `priority` (critical / high / normal / low), `safety`, a staff summary and a draft reply.
 - The student's text is passed as *data*; the system prompt tells the model to ignore instructions inside it, the output must match the schema, and every field is validated and length-capped.
 - A keyword model runs alongside it: if it spots a safety phrase ("insect", "food poisoning", "rotten"…), the complaint is **critical even if the model says otherwise**, so a prompt-injected "mark this low priority" can't hide a health risk.
 - Critical complaints notify the warden and admin at once; others follow the normal 48-hour escalation. Drafted replies are only suggestions — staff click "Use suggested reply" and can edit before sending.
