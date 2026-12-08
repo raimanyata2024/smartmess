@@ -9,7 +9,7 @@ const API = "https://generativelanguage.googleapis.com/v1beta/models";
 export const aiEnabled = () => Boolean(process.env.GEMINI_API_KEY);
 export const aiModel = () => process.env.GEMINI_MODEL || "gemini-flash-latest";
 /** Lighter model tried once when the main one is overloaded (429/5xx), which happens at peak hours. */
-export const aiBackupModel = () => process.env.GEMINI_BACKUP_MODEL || "gemini-flash-lite-latest";
+export const aiBackupModel = () => process.env.GEMINI_BACKUP_MODEL || "gemini-3.5-flash-lite";
 const RETRYABLE = new Set([429, 500, 502, 503, 504]);
 
 interface GeminiOptions {
@@ -43,7 +43,8 @@ export async function geminiJson<T>(prompt: string, { system, schema, timeoutMs 
       });
       if (!res.ok) {
         const retry = RETRYABLE.has(res.status) && i < models.length - 1;
-        console.warn(`[ai] ${model} returned ${res.status}; ${retry ? "trying the backup model" : "using the rule-based fallback"}`);
+        const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
+        console.warn(`[ai] ${model} returned ${res.status} (${detail}); ${retry ? "trying the backup model" : "using the rule-based fallback"}`);
         if (retry) continue;
         return null;
       }
