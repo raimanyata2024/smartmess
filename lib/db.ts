@@ -6,7 +6,7 @@ import { PHOTO_LIBRARY, matchPhoto } from "./image-library";
 
 export const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/smartmess" : path.join(process.cwd(), "data"));
 const FILE = path.join(DATA_DIR, "db.json");
-const VERSION = 3;
+const VERSION = 4;
 
 const g = globalThis as unknown as { __smartmessDb?: DB };
 

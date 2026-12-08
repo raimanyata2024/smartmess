@@ -182,7 +182,6 @@ export function buildSeed(): DB {
   // Subscription purchases at start of each covered month
   for (const s of students.filter((u) => u.plan === "monthly")) {
     for (const m of [addDays(monthStart, -1).slice(0, 8) + "01", monthStart]) {
-      if (m < addDays(T, -HISTORY_DAYS)) continue;
       txns.push({ id: id("t_"), userId: s.id, type: "subscription", amount: 0, paid: settings.monthlyPlanPrice, note: `Monthly plan ${m.slice(0, 7)} (all meals)`, at: isoAt(m, 9 * 60 + 5), method: rand() < 0.5 ? "UPI" : "Card" });
     }
   }
@@ -394,15 +393,18 @@ export function buildSeed(): DB {
   const stockMoves: DB["stockMoves"] = [];
   for (let d = -HISTORY_DAYS; d <= 0; d++) {
     const date = addDays(T, d);
-    if (date.endsWith("-01")) {
-      expenses.push({ id: id("e_"), date, category: "staff", amount: 168000, note: "Cooks & helpers salaries (12 staff)" });
-      expenses.push({ id: id("e_"), date, category: "utilities", amount: 21500, note: "Electricity & water" });
+    if (d === -HISTORY_DAYS && !date.endsWith("-01")) {
+      const first = date.slice(0, 8) + "01"; // bill dated before the history window still belongs to this month
+      expenses.push({ id: id("e_"), date: first, category: "utilities", amount: 9800, note: "Electricity & water (previous month)" });
     }
-    if (weekday(date) === 1) expenses.push({ id: id("e_"), date, category: "gas", amount: 14200, note: "Commercial LPG cylinders ×8" });
+    // sized for a 40-student mess: wages paid weekly, utilities billed monthly in arrears
+    if (date.endsWith("-01")) expenses.push({ id: id("e_"), date, category: "utilities", amount: 9800, note: "Electricity & water (previous month)" });
+    if (weekday(date) === 6) expenses.push({ id: id("e_"), date, category: "staff", amount: 13800, note: "Weekly wages — 2 cooks & 3 helpers" });
+    if (weekday(date) === 1) expenses.push({ id: id("e_"), date, category: "gas", amount: 4800, note: "Commercial LPG cylinders ×3" });
     if (weekday(date) === 1 || weekday(date) === 4) {
       let total = 0;
       for (const it of INVENTORY) {
-        const qty = Math.round(it.minQty * (0.45 + rand() * 0.3));
+        const qty = Math.round(it.minQty * (0.17 + rand() * 0.1));
         const cost = Math.round(qty * it.costPerUnit);
         total += cost;
         stockMoves.push({ id: id("sm_"), itemId: it.id, delta: qty, reason: "purchase", cost, at: isoAt(date, 7 * 60), note: "Vendor delivery" });
@@ -478,7 +480,7 @@ export function buildSeed(): DB {
   audit.sort((a, b) => b.at.localeCompare(a.at)); // newest first, like audit()
 
   return {
-    version: 3,
+    version: 4,
     users,
     settings,
     dishes: DISHES,
