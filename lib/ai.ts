@@ -22,11 +22,11 @@ interface GeminiOptions {
   timeoutMs?: number;
 }
 
-type Attempt = { model: string; thinking: boolean; delayMs: number };
+type Attempt = { model: string; thinking: "minimal" | "low" | null; delayMs: number };
 type Outcome = { ok: true; text: string } | { ok: false; status: number; detail: string };
 
 async function callOnce(key: string, a: Attempt, payload: Record<string, unknown>, ms: number): Promise<Outcome> {
-  const generationConfig = { ...(payload.generationConfig as object), ...(a.thinking ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}) };
+  const generationConfig = { ...(payload.generationConfig as object), ...(a.thinking ? { thinkingConfig: { thinkingLevel: a.thinking } } : {}) };
   const res = await fetch(`${API}/${encodeURIComponent(a.model)}:generateContent`, {
     method: "POST",
     signal: AbortSignal.timeout(ms),
@@ -57,9 +57,9 @@ export async function geminiJson<T>(prompt: string, { system, schema, timeoutMs 
   const main = aiModel();
   const backup = aiBackupModel();
   const queue: Attempt[] = [
-    { model: main, thinking: true, delayMs: 0 },
-    { model: main, thinking: true, delayMs: 700 },
-    ...(backup !== main ? [{ model: backup, thinking: true, delayMs: 0 }] : []),
+    { model: main, thinking: "minimal", delayMs: 0 },
+    { model: main, thinking: "minimal", delayMs: 700 },
+    ...(backup !== main ? [{ model: backup, thinking: "low" as const, delayMs: 0 }] : []),
   ];
   for (let i = 0; i < queue.length; i++) {
     const a = queue[i];
@@ -71,7 +71,7 @@ export async function geminiJson<T>(prompt: string, { system, schema, timeoutMs 
       if (r.ok) return JSON.parse(r.text) as T;
       console.warn(`[ai] ${a.model} returned ${r.status} (${r.detail})`);
       // some models don't accept a thinking level: retry the same model once without it
-      if (r.status === 400 && a.thinking && /thinking/i.test(r.detail)) queue.splice(i + 1, 0, { ...a, thinking: false, delayMs: 0 });
+      if (r.status === 400 && a.thinking && /thinking/i.test(r.detail)) queue.splice(i + 1, 0, { ...a, thinking: null, delayMs: 0 });
       else if (!RETRYABLE.has(r.status)) break;
     } catch (e) {
       console.warn(`[ai] ${a.model} failed (${(e as Error).name})`);
