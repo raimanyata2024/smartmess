@@ -30,10 +30,11 @@ import {
   ChefHat,
   UserPlus,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, must } from "@/lib/utils";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./client-ui";
 import { logoutAction } from "@/app/actions";
+import type { Role } from "@/lib/types";
 import { PageSearch } from "./page-search";
 
 type Item = { href: string; label: string; icon: typeof LayoutDashboard; badge?: boolean };
@@ -83,7 +84,7 @@ export function Shell({
   messName,
   children,
 }: {
-  role: "student" | "admin" | "warden";
+  role: Role;
   user: { name: string; sub: string };
   unread: number;
   messName: string;
@@ -93,7 +94,10 @@ export function Shell({
   const pathname = usePathname();
   const items = NAV[role];
   const roleLabel = role === "student" ? "STUDENT" : role === "admin" ? "ADMIN" : "WARDEN";
-  const notifHref = items.find((i) => i.badge)!.href;
+  const notifHref = must(
+    items.find((i) => i.badge),
+    "notification link",
+  ).href;
 
   const sidebar = (
     <Sidebar

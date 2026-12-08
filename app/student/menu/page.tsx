@@ -14,7 +14,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const d = db();
   const t = today();
   const days = Array.from({ length: 7 }, (_, i) => addDays(t, i));
-  const sel = days.includes(sp.day ?? "") ? sp.day! : t;
+  const sel = sp.day && days.includes(sp.day) ? sp.day : t;
   const diet = sp.diet ?? "all";
   const subscribed = hasActivePlan(u, sel);
   const items = menuFor(sel).filter((m) => m.dish && (diet === "all" || (diet === "veg" ? m.dish.veg : !m.dish.veg)));
@@ -56,6 +56,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       </div>
       <div className="grid gap-5 md:grid-cols-2">
         {items.map(({ slot, dish, entry }) => {
+          if (!dish) return null;
           const c = d.settings.slots[slot];
           return (
             <Card key={slot} className="p-5">
@@ -79,7 +80,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                   compact
                 />
               </div>
-              <DishCard dish={dish!} slot={slot} rating={avgRating(dish!.id)} time={`${fmtSlotTime(c.start)} – ${fmtSlotTime(c.end)}`} />
+              <DishCard dish={dish} slot={slot} rating={avgRating(dish.id)} time={`${fmtSlotTime(c.start)} – ${fmtSlotTime(c.end)}`} />
             </Card>
           );
         })}

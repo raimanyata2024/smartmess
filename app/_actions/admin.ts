@@ -21,6 +21,7 @@ import {
   checkMealChoice,
   parseSettings,
 } from "@/lib/validate";
+import { must } from "@/lib/utils";
 import { revalidateAll } from "./shared";
 import type { Result } from "./shared";
 
@@ -49,7 +50,10 @@ export async function updateComplaintAction(
     if (refund && c.category === "billing_dispute" && !c.refunded) {
       const scan = d.scans.find((s) => s.id === c.scanId);
       if (scan && scan.charge > 0) {
-        const student = d.users.find((x) => x.id === c.userId)!;
+        const student = must(
+          d.users.find((x) => x.id === c.userId),
+          "user",
+        );
         student.wallet += scan.charge;
         c.refunded = scan.charge;
         d.txns.push({
@@ -86,7 +90,10 @@ export async function setMenuAction(date: string, slot: Slot, dishId: string, sp
       m.dishId = dishId;
       m.special = special === true;
     } else d.menu.push({ id: id("m_"), date, slot, dishId, special: special === true });
-    const dish = d.dishes.find((x) => x.id === dishId)!;
+    const dish = must(
+      d.dishes.find((x) => x.id === dishId),
+      "dish",
+    );
     notify(d, "all", "Menu updated", `${slot[0].toUpperCase() + slot.slice(1)} on ${date}: ${dish.name}`, "menu");
     audit(d, u.name, "menu.update", `${date} ${slot} → ${dish.name}`);
   });

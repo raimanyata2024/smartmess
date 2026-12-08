@@ -23,6 +23,7 @@ import { SLOTS } from "@/lib/types";
 import { checkComplaint, checkGuest, checkLeave, checkMealChoice, checkRating, checkTopUp } from "@/lib/validate";
 import { revalidateAll } from "./shared";
 import type { Result } from "./shared";
+import { must } from "@/lib/utils";
 
 export async function getPassTokenAction() {
   const u = await requireUser(["student"]);
@@ -47,11 +48,18 @@ export async function leaveAction(from: string, to: string): Promise<Result> {
   for (let d = from; d <= to; d = addDays(d, 1)) {
     for (const s of SLOTS) {
       if (cutoffPassed(d, s)) continue;
-      const before = db().users.find((x) => x.id === u.id)!.wallet;
+      const before = must(
+        db().users.find((x) => x.id === u.id),
+        "user",
+      ).wallet;
       const r = setMealChoice(u.id, d, s, false);
       if (r.ok && !r.message.startsWith("Already")) {
         count++;
-        total += db().users.find((x) => x.id === u.id)!.wallet - before;
+        total +=
+          must(
+            db().users.find((x) => x.id === u.id),
+            "user",
+          ).wallet - before;
       }
     }
   }
@@ -64,7 +72,10 @@ export async function topUpAction(amount: number, method: string): Promise<Resul
   const invalid = checkTopUp(amount) ?? (["UPI", "Card", "NetBanking"].includes(method) ? null : "Pick a payment method.");
   if (invalid) return { ok: false, message: invalid };
   mutate((d) => {
-    const me = d.users.find((x) => x.id === u.id)!;
+    const me = must(
+      d.users.find((x) => x.id === u.id),
+      "user",
+    );
     me.wallet += amount;
     d.txns.push({
       id: id("t_"),
@@ -88,7 +99,10 @@ export async function buyPlanAction(method: string): Promise<Result> {
   const monthEnd = addDays(addDays(t.slice(0, 8) + "01", 32).slice(0, 8) + "01", -1);
   const price = db().settings.monthlyPlanPrice;
   mutate((d) => {
-    const me = d.users.find((x) => x.id === u.id)!;
+    const me = must(
+      d.users.find((x) => x.id === u.id),
+      "user",
+    );
     me.plan = "monthly";
     me.planValidUntil = monthEnd;
     d.txns.push({
@@ -111,7 +125,10 @@ export async function buyPlanAction(method: string): Promise<Result> {
 export async function switchToPaygAction(): Promise<Result> {
   const u = await requireUser(["student"]);
   mutate((d) => {
-    const me = d.users.find((x) => x.id === u.id)!;
+    const me = must(
+      d.users.find((x) => x.id === u.id),
+      "user",
+    );
     me.plan = "payg";
     me.planValidUntil = undefined;
     audit(d, me.name, "plan.switch", "Switched to pay-per-meal");
@@ -129,7 +146,10 @@ export async function rateMealAction(date: string, slot: Slot, stars: number, co
     return { ok: false, message: "You can only rate meals you actually ate (your pass was scanned)." };
   if (d0.ratings.some((r) => r.userId === u.id && r.date === date && r.slot === slot))
     return { ok: false, message: "You've already rated this meal." };
-  const m = d0.menu.find((x) => x.date === date && x.slot === slot)!;
+  const m = must(
+    d0.menu.find((x) => x.date === date && x.slot === slot),
+    "menu entry",
+  );
   mutate((d) => {
     d.ratings.push({
       id: id("r_"),

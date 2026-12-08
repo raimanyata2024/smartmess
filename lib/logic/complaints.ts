@@ -4,6 +4,7 @@ import { id } from "../crypto";
 import { hoursSince } from "../time";
 import type { DB } from "../types";
 import { audit, notify } from "./core";
+import { must } from "../utils";
 
 /* ───────────────────────── ⭐ why was I charged / disputes ───────────────────────── */
 
@@ -36,7 +37,15 @@ export function raiseDispute(userId: string, txnId: string, reason: string) {
       `${d.users.find((u) => u.id === userId)?.name} disputed a ₹${-t.amount} charge.`,
       "complaint",
     );
-    audit(d, d.users.find((u) => u.id === userId)!.name, "dispute.raise", `${code} on txn ${t.id}`);
+    audit(
+      d,
+      must(
+        d.users.find((u) => u.id === userId),
+        "user",
+      ).name,
+      "dispute.raise",
+      `${code} on txn ${t.id}`,
+    );
     return { ok: true, message: `Dispute ${code} raised. You'll be refunded if it's upheld.` };
   });
 }

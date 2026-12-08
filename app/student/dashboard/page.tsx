@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { crowdLevel, crowdProfile, currentOrNextSlot, hasActivePlan, menuFor, smartSuggestions, studentStats } from "@/lib/logic";
-import { cap } from "@/lib/utils";
+import { cap, must } from "@/lib/utils";
 import { DashboardHeader, NextMealHero, SmartSuggestions } from "./_components/hero";
 import { AttendanceAndActivity, QuickActions, StatCards, TodayMenuBoard } from "./_components/panels";
 
@@ -10,7 +10,10 @@ export default async function StudentDashboard() {
   const s = studentStats(u);
   const smart = smartSuggestions(u);
   const next = currentOrNextSlot();
-  const nextMenu = menuFor(next.date).find((m) => m.slot === next.slot)!;
+  const nextMenu = must(
+    menuFor(next.date).find((m) => m.slot === next.slot),
+    "menu entry",
+  );
   const subscribed = hasActivePlan(u);
   const crowd = crowdProfile(next.slot);
 

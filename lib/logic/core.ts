@@ -4,6 +4,7 @@ import { id } from "../crypto";
 import type { DB, Dish, Notification, Scan, Slot, User } from "../types";
 import { SLOTS } from "../types";
 import { PHOTO_LIBRARY, type Photo } from "../image-library";
+import { must } from "../utils";
 
 /* ───────────────────────── helpers ───────────────────────── */
 
@@ -15,7 +16,9 @@ export function scanIndex() {
     const servedBy = new Map<string, number>();
     for (const s of d.scans) {
       eaten.add(`${s.userId}|${s.date}|${s.slot}`);
-      (byUser.get(s.userId) ?? byUser.set(s.userId, []).get(s.userId)!).push(s);
+      const list = byUser.get(s.userId);
+      if (list) list.push(s);
+      else byUser.set(s.userId, [s]);
       servedBy.set(`${s.date}|${s.slot}`, (servedBy.get(`${s.date}|${s.slot}`) ?? 0) + 1);
     }
     return { eaten, byUser, servedBy };
@@ -25,7 +28,10 @@ export const hasEaten = (userId: string, date: string, slot: Slot) => scanIndex(
 export const scansOf = (userId: string) => scanIndex().byUser.get(userId) ?? [];
 
 export function dishById(d: DB, dishId: string): Dish {
-  return d.dishes.find((x) => x.id === dishId)!;
+  return must(
+    d.dishes.find((x) => x.id === dishId),
+    "dish",
+  );
 }
 
 export function menuFor(date: string) {

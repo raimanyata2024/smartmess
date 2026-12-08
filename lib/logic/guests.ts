@@ -9,6 +9,7 @@ import type { GuestPass, Slot, User } from "../types";
 import { audit, notify } from "./core";
 import { cutoffPassed, slotAt } from "./meals";
 import type { ScanResult } from "./pass";
+import { must } from "../utils";
 
 export const MAX_GUESTS_PER_MEAL = 3;
 type R = { ok: boolean; message: string };
@@ -26,7 +27,10 @@ export function bookGuest(host: User, guestName: string, date: string, slot: Slo
   if (cutoffPassed(date, slot))
     return { ok: false, message: `Booking for ${slot} on this day closed at the cutoff — the kitchen has already planned quantities.` };
   return mutate((d) => {
-    const me = d.users.find((u) => u.id === host.id)!;
+    const me = must(
+      d.users.find((u) => u.id === host.id),
+      "user",
+    );
     const passes = (d.guestPasses ??= []);
     const sameMeal = passes.filter((g) => g.hostId === me.id && g.date === date && g.slot === slot && g.status === "booked");
     if (sameMeal.length >= MAX_GUESTS_PER_MEAL)
@@ -66,7 +70,10 @@ export function cancelGuest(host: User, passId: string): R {
     const p = (d.guestPasses ?? []).find((g) => g.id === passId && g.hostId === host.id);
     if (!p || p.status !== "booked") return { ok: false, message: "This guest pass can't be cancelled." };
     if (cutoffPassed(p.date, p.slot)) return { ok: false, message: "The cutoff has passed — the meal was already cooked for your guest." };
-    const me = d.users.find((u) => u.id === host.id)!;
+    const me = must(
+      d.users.find((u) => u.id === host.id),
+      "user",
+    );
     p.status = "cancelled";
     me.wallet += p.price;
     d.txns.push({
@@ -91,7 +98,10 @@ export function scanGuest(token: string, adminName: string, gate: string, slotOv
   return mutate((d) => {
     const p = (d.guestPasses ?? []).find((g) => g.id === passId);
     if (!p || !safeEqual(s, sig(p))) return { ok: false, reason: "Invalid guest pass — it may have been edited." };
-    const host = d.users.find((u) => u.id === p.hostId)!;
+    const host = must(
+      d.users.find((u) => u.id === p.hostId),
+      "user",
+    );
     const who = {
       name: `${p.guestName} (guest)`,
       rollNo: `Guest of ${host.name}`,

@@ -346,7 +346,7 @@ lib/seed.ts            builds the demo database from lib/demo/ (fixed random see
 components/            UI split by area: shell + page search, landing + sections, scanner, meal pass, wallet, student requests, menu/stock/admin widgets
 lib/image-library.ts   tagged photo library + name matcher
 lib/validate.ts        input validation rules used by every server action
-tests/                 126 tests: core logic, input validation, AI features (Gemini mocked), guest meals, server-action workflows, UI components + axe
+tests/                 128 tests: core logic, input validation, AI features (Gemini mocked), guest meals, server-action workflows, UI components + axe
 .github/workflows/ci.yml   format → lint → typecheck → test → build on every push
 ```
 
@@ -368,7 +368,7 @@ npm run seed                  # clear local data; it re-seeds on next start
 
 ## 10. Testing
 
-`npm test` runs 126 Vitest tests against a throwaway data store with the clock fixed at lunchtime. `npm run test:coverage` (run in CI) enforces at least 85% line and 80% branch coverage on `lib/`; it is currently 87% lines, 88% branches, 86% functions.
+`npm test` runs 128 Vitest tests against a throwaway data store with the clock fixed at lunchtime. `npm run test:coverage` (run in CI) enforces at least 85% line and 80% branch coverage on `lib/`; it is currently 88% lines, 88% branches, 86% functions.
 
 - QR: live token accepted; previous window accepted, older rejected; tampered, forged, malformed tokens rejected; pass reset invalidates old codes.
 - Scanning: correct charge linked to the scan, duplicate blocked, plan covers meal, insufficient balance and cancelled meals rejected, no scans outside meal hours.
@@ -389,12 +389,13 @@ npm run seed                  # clear local data; it re-seeds on next start
  ✓ tests/actions.test.ts (16 tests)
  ✓ tests/core.test.ts (35 tests)
  ✓ tests/components.test.tsx (13 tests)
- Test Files  5 passed (5)
-      Tests  126 passed (126)
-Coverage (lib/): Statements 87.35% · Branches 87.88% · Functions 85.82% · Lines 87.35%
+ ✓ tests/must.test.ts (2 tests)
+ Test Files  6 passed (6)
+      Tests  128 passed (128)
+Coverage (lib/): Statements 87.67% · Branches 87.57% · Functions 85.92% · Lines 87.67%
 ```
 
-Every push runs a Prettier format check, lint, type-check, tests with coverage thresholds and a production build in GitHub Actions. ESLint enforces size and complexity limits on all code (tests are exempt only from the per-file limit): cyclomatic complexity ≤ 15, ≤ 5 parameters, nesting ≤ 4, functions ≤ 120 lines and files ≤ 300 lines; the code has no `any`, no `@ts-ignore`, and each of the three `eslint-disable` lines states its reason (unused ones fail lint). The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
+Every push runs a Prettier format check, lint, type-check, tests with coverage thresholds and a production build in GitHub Actions. ESLint enforces size and complexity limits on all code (tests are exempt only from the per-file limit): cyclomatic complexity ≤ 15, ≤ 5 parameters, nesting ≤ 4, functions ≤ 120 lines and files ≤ 300 lines; the code has no `any`, no `@ts-ignore`, no non-null `!` assertions outside tests (a lookup that must succeed goes through `must()`, which throws a clear "user not found" error), under 1% duplicated lines (jscpd), and each of the three `eslint-disable` lines states its reason (unused ones fail lint). The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
 
 ## 11. Security
 

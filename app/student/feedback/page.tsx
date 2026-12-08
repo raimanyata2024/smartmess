@@ -4,7 +4,7 @@ import { prettyDate } from "@/lib/time";
 import { Card, CardHeader, PageHeader, StatCard, Empty } from "@/components/ui";
 import { RateMealButton } from "@/components/student";
 import { Stars } from "@/components/client-ui";
-import { cap } from "@/lib/utils";
+import { cap, must } from "@/lib/utils";
 
 export default async function Feedback() {
   const u = await requireUser(["student"]);
@@ -32,7 +32,10 @@ export default async function Feedback() {
           <CardHeader title="Recent meals you ate" subtitle="Click 'Rate Meal' to submit feedback" />
           <ul className="divide-y">
             {eaten.map((s) => {
-              const dish = d.dishes.find((x) => x.id === d.menu.find((m) => m.date === s.date && m.slot === s.slot)?.dishId)!;
+              const dish = must(
+                d.dishes.find((x) => x.id === d.menu.find((m) => m.date === s.date && m.slot === s.slot)?.dishId),
+                "dish",
+              );
               const r = d.ratings.find((x) => x.userId === u.id && x.date === s.date && x.slot === s.slot);
               return (
                 <li key={s.id} className="flex items-center justify-between gap-3 px-5 py-3.5">

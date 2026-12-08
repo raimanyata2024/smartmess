@@ -1,6 +1,7 @@
 /** Demo back-office records: expenses, stock movements, notifications and the audit log. */
 import type { DB } from "../types";
 import { id } from "../crypto";
+import { must } from "../utils";
 import { addDays, isoAt, prettyDate, weekday } from "../time";
 import { INVENTORY } from "./data";
 import { HISTORY_DAYS, type SeedCtx } from "./history";
@@ -112,7 +113,7 @@ export function seedNotifications(c: SeedCtx, { code, disputeA }: SeededComplain
     ["all", "Exam week: late-night tea counter", "From next Monday, tea & biscuits at the snacks counter from 10–11:30 PM.", h(4), "system"],
     // Aarav (pay-per-meal)
     [AARAV, "Wallet topped up", "₹500 added via UPI.", a(-1, 21 * 60 + 1), "wallet", true],
-    ...(disputeA ? [[AARAV, `Dispute ${code("dispute_a")} upheld`, `₹${disputeA.refunded} refunded to your wallet.`, disputeA.resolvedAt!, "wallet", true] as NoteRow] : []),
+    ...(disputeA ? [[AARAV, `Dispute ${code("dispute_a")} upheld`, `₹${disputeA.refunded} refunded to your wallet.`, must(disputeA.resolvedAt, "refund time"), "wallet", true] as NoteRow] : []),
     [AARAV, `Complaint ${code("sanitizer")} resolved`, "Dispenser refilled; daily check added.", a(-5, 16 * 60), "complaint", true],
     [AARAV, `Complaint ${code("roti")} in progress`, "Mess committee replied: insulated roti boxes ordered.", a(0, Math.min(c.nowMin, 9 * 60)), "complaint"],
     [AARAV, "Dinner cancelled", `You won't be counted or charged for dinner on ${prettyDate(addDays(c.T, 2))}.`, h(6), "meal"],
@@ -151,7 +152,13 @@ export function seedAudit(c: SeedCtx, books: Books, complaints: DB["complaints"]
       else if (r.role !== "student")
         A(r.at, r.by, cp.status === "resolved" && last ? "complaint.resolve" : "complaint.update", `${cp.code}: ${r.text}`);
     }
-    if (cp.refunded) A(cp.resolvedAt!, ADMIN, "dispute.refund", `${cp.code}: refunded ₹${cp.refunded} to ${userOf(c, cp.userId).name}`);
+    if (cp.refunded)
+      A(
+        must(cp.resolvedAt, "refund time"),
+        ADMIN,
+        "dispute.refund",
+        `${cp.code}: refunded ₹${cp.refunded} to ${userOf(c, cp.userId).name}`,
+      );
   }
   A(at(c, -25, 11 * 60), ADMIN, "settings.update", "Snacks price ₹25 → ₹30; snacks cancellation rebate ₹15 → ₹20");
   A(at(c, -14, 10 * 60), ADMIN, "settings.update", "Escalation SLA confirmed at 48 hours");

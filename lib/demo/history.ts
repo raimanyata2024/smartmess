@@ -10,6 +10,7 @@ import { SLOTS } from "../types";
 import { hashPassword, id } from "../crypto";
 import { addDays, hm, isoAt, weekday } from "../time";
 import { DISHES, FIRST, LAST, ROTATION } from "./data";
+import { must } from "../utils";
 
 export const HISTORY_DAYS = 35;
 
@@ -117,7 +118,11 @@ export function seedMenu(c: SeedCtx): void {
   }
 }
 
-const dishFor = (c: SeedCtx, date: string, slot: Slot) => c.menu.find((m) => m.date === date && m.slot === slot)!.dishId;
+const dishFor = (c: SeedCtx, date: string, slot: Slot) =>
+  must(
+    c.menu.find((m) => m.date === date && m.slot === slot),
+    "menu entry",
+  ).dishId;
 
 /** Plan purchases for last month and this month, and an opening top-up for every pay-per-meal student. */
 export function seedOpeningBalances(c: SeedCtx): void {
@@ -206,7 +211,10 @@ function scanMeal(c: SeedCtx, { s, date, slot }: Meal, m: number, start: number)
     gate: c.pick(["Gate 1", "Gate 2"]),
   };
   if (mode === "wallet") {
-    const dish = DISHES.find((x) => x.id === dishFor(c, date, slot))!;
+    const dish = must(
+      DISHES.find((x) => x.id === dishFor(c, date, slot)),
+      "dish",
+    );
     const t: Txn = {
       id: id("t_"),
       userId: s.id,
@@ -274,7 +282,10 @@ function simulateStudentMeal(c: SeedCtx, meal: Meal, start: number, end: number)
 
 /** Ingredients issued to the kitchen for the plates served (last 10 days only, to keep stock moves short). */
 function recordConsumption(c: SeedCtx, date: string, slot: Slot, served: number): void {
-  const dish = DISHES.find((x) => x.id === dishFor(c, date, slot))!;
+  const dish = must(
+    DISHES.find((x) => x.id === dishFor(c, date, slot)),
+    "dish",
+  );
   const day = (c.consumed[date] ??= {});
   for (const ing of dish.ingredients) day[ing.itemId] = (day[ing.itemId] || 0) + ing.perPlate * served;
 }

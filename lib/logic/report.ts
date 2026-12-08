@@ -55,7 +55,7 @@ export function weekFacts(end = addDays(today(), -1)): WeekFacts {
 
   const opened = d.complaints.filter((c) => inWeek(isoDay(c.createdAt)));
   const resolved = d.complaints.filter((c) => c.resolvedAt && inWeek(isoDay(c.resolvedAt)));
-  const hrs = resolved.map((c) => (Date.parse(c.resolvedAt!) - Date.parse(c.createdAt)) / 3.6e6);
+  const hrs = resolved.map((c) => (Date.parse(c.resolvedAt ?? c.createdAt) - Date.parse(c.createdAt)) / 3.6e6);
 
   const fin = finance();
 
@@ -65,11 +65,11 @@ export function weekFacts(end = addDays(today(), -1)): WeekFacts {
     .filter((r) => r.comment?.trim())
     .sort((a, b) => a.stars - b.stars || b.at.localeCompare(a.at))
     .filter((r) => {
-      const k = r.comment!.trim().toLowerCase();
+      const k = (r.comment ?? "").trim().toLowerCase();
       return seen.has(k) ? false : (seen.add(k), true);
     })
     .slice(0, 30)
-    .map((r) => ({ dish: dishName(r.dishId), stars: r.stars, text: r.comment!.slice(0, 200) }));
+    .map((r) => ({ dish: dishName(r.dishId), stars: r.stars, text: (r.comment ?? "").slice(0, 200) }));
 
   return {
     weekEnding: end,

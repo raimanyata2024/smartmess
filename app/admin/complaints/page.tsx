@@ -34,7 +34,9 @@ export default async function AdminComplaints({ searchParams }: { searchParams: 
     );
   const resolved = all.filter((c) => c.resolvedAt);
   const avgHrs = resolved.length
-    ? Math.round(resolved.reduce((s, c) => s + (Date.parse(c.resolvedAt!) - Date.parse(c.createdAt)) / 3.6e6, 0) / resolved.length)
+    ? Math.round(
+        resolved.reduce((s, c) => s + (Date.parse(c.resolvedAt ?? c.createdAt) - Date.parse(c.createdAt)) / 3.6e6, 0) / resolved.length,
+      )
     : 0;
   return (
     <div className="space-y-6">

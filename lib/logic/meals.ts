@@ -4,6 +4,7 @@ import { id } from "../crypto";
 import { addDays, dateKey, hm, minutesOfDay, today } from "../time";
 import type { DB, Slot, User } from "../types";
 import { SLOTS } from "../types";
+import { must } from "../utils";
 
 /* ───────────────────────── slot timing ───────────────────────── */
 
@@ -50,7 +51,10 @@ export function isOptedOut(userId: string, date: string, slot: Slot) {
 export function setMealChoice(userId: string, date: string, slot: Slot, eating: boolean): { ok: boolean; message: string } {
   if (cutoffPassed(date, slot)) return { ok: false, message: "The cutoff for this meal has passed — plan is locked." };
   return mutate((d) => {
-    const u = d.users.find((x) => x.id === userId)!;
+    const u = must(
+      d.users.find((x) => x.id === userId),
+      "user",
+    );
     const existing = d.optOuts.find((o) => o.userId === userId && o.date === date && o.slot === slot);
     if (!eating) {
       if (existing) return { ok: true, message: "Already cancelled." };

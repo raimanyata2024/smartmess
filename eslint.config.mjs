@@ -13,6 +13,8 @@ const config = [
     rules: {
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       eqeqeq: ["error", "always"],
+      // a failed lookup must be handled, not asserted away
+      "@typescript-eslint/no-non-null-assertion": "error",
       "no-console": ["warn", { allow: ["warn", "error"] }],
       // keep functions and files small enough to read in one sitting
       complexity: ["error", 15],
@@ -26,7 +28,7 @@ const config = [
     },
   },
   // test files group many cases per module; the function limit still applies
-  { files: ["tests/**"], rules: { "max-lines": "off" } },
+  { files: ["tests/**"], rules: { "max-lines": "off", "@typescript-eslint/no-non-null-assertion": "off" } },
   // formatting is Prettier's job (npm run format:check runs in CI)
   prettier,
 ];

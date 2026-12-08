@@ -6,6 +6,7 @@ import type { Scan, Slot, User } from "../types";
 import { audit, dishById, hasEaten } from "./core";
 import { hasActivePlan, slotAt } from "./meals";
 import { scanGuest } from "./guests";
+import { must } from "../utils";
 
 /* ───────────────────────── ⭐ moving QR pass ───────────────────────── */
 
@@ -59,7 +60,10 @@ export function performScan(token: string, adminName: string, gate: string, slot
   if (!slot) return { ok: false, reason: "No meal is being served right now." };
   const date = today();
   return mutate((d) => {
-    const u = d.users.find((x) => x.id === v.user.id)!;
+    const u = must(
+      d.users.find((x) => x.id === v.user.id),
+      "user",
+    );
     const student = { name: u.name, rollNo: u.rollNo, hostel: u.hostel, room: u.room, plan: u.plan, wallet: u.wallet };
     if (hasEaten(u.id, date, slot)) {
       audit(d, adminName, "scan.duplicate", `${u.name} tried a second ${slot} entry`);

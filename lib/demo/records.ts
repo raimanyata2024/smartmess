@@ -4,13 +4,18 @@ import { id } from "../crypto";
 import { ruleTriage } from "../logic/triage";
 import { addDays, isoAt } from "../time";
 import type { SeedCtx } from "./history";
+import { must } from "../utils";
 
 export const AARAV = "u_s01";
 export const PRIYA = "u_s02";
 export const ADMIN = "Raghav Rao";
 export const WARDEN = "Dr. Shalini Menon";
 
-export const userOf = (c: SeedCtx, uid: string) => c.users.find((u) => u.id === uid)!;
+export const userOf = (c: SeedCtx, uid: string) =>
+  must(
+    c.users.find((u) => u.id === uid),
+    "user",
+  );
 /** ISO time `d` days from today at `min` minutes past midnight (IST). */
 export const at = (c: SeedCtx, d: number, min: number) => isoAt(addDays(c.T, d), min);
 /** ISO time `h` hours ago. */
@@ -187,15 +192,18 @@ export function seedComplaints(c: SeedCtx): SeededComplaints {
       id: id("t_"),
       userId: AARAV,
       type: "dispute_refund",
-      amount: disputeA.refunded!,
+      amount: must(disputeA.refunded, "refund"),
       note: `Refund for disputed charge (${code("dispute_a")})`,
-      at: disputeA.resolvedAt!,
+      at: must(disputeA.resolvedAt, "refund time"),
       scanId: disputes.upheld.scanId,
     });
-    userOf(c, AARAV).wallet += disputeA.refunded!;
+    userOf(c, AARAV).wallet += must(disputeA.refunded, "refund");
   }
   // the UPI complaint was fixed with a manual credit
-  const upi = drafts.find((d) => d.key === "upi")!;
+  const upi = must(
+    drafts.find((d) => d.key === "upi"),
+    "complaint draft",
+  );
   c.txns.push({
     id: id("t_"),
     userId: "u_s31",
@@ -203,7 +211,7 @@ export function seedComplaints(c: SeedCtx): SeededComplaints {
     amount: 500,
     paid: 500,
     note: "Wallet top-up via UPI (delayed confirmation)",
-    at: upi.resolvedAt!,
+    at: must(upi.resolvedAt, "UPI fix time"),
     method: "UPI",
   });
   userOf(c, "u_s31").wallet += 500;

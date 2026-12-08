@@ -5,6 +5,7 @@ import type { Slot } from "../types";
 import { SLOTS } from "../types";
 import { dishById, scanIndex } from "./core";
 import { slotTimes } from "./meals";
+import { must } from "../utils";
 
 /* ───────────────────────── headcount + forecast ───────────────────────── */
 
@@ -49,7 +50,10 @@ export function shoppingList(date: string) {
   }
   return Object.entries(need)
     .map(([itemId, qty]) => {
-      const it = d.inventory.find((i) => i.id === itemId)!;
+      const it = must(
+        d.inventory.find((i) => i.id === itemId),
+        "stock item",
+      );
       const afterUse = it.qty - qty;
       const toBuy = Math.max(0, Math.ceil(it.minQty - afterUse));
       return { item: it, required: +qty.toFixed(1), inStock: it.qty, toBuy, cost: Math.round(toBuy * it.costPerUnit) };
