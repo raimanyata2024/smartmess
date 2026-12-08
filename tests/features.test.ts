@@ -98,6 +98,19 @@ describe("complaint triage — Gemini", () => {
     expect((await triageComplaint("service", "Slow", "Queue was long")).source).toBe("rules");
   });
 
+  it("retries once on the backup model when the main model is overloaded", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    const ok = { priority: "normal", safety: false, summary: "Long queue at lunch.", suggestedReply: "We'll open a second counter.", reason: "service delay" };
+    const fn = vi.fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(ok) }] } }] }), { status: 200 }));
+    vi.stubGlobal("fetch", fn);
+    const t = await triageComplaint("service", "Slow", "Queue was long");
+    expect(t.source).toBe("gemini");
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(String(fn.mock.calls[1][0])).toContain("flash-lite");
+  });
+
   it("falls back when the network fails", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("fetch failed"); }));
