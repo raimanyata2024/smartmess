@@ -61,9 +61,9 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
             <Card key={slot} className="p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-black">
+                  <h2 className="text-lg font-black">
                     {cap(slot)} {entry?.special && <Badge tone="violet">Chef&apos;s special</Badge>}
-                  </h3>
+                  </h2>
                   <p className="text-xs text-muted-foreground">
                     {fmtSlotTime(c.start)} – {fmtSlotTime(c.end)} • Cutoff {fmtSlotTime(c.cutoff)}
                     {sel !== t ? "" : ""}

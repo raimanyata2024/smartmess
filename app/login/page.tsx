@@ -11,7 +11,7 @@ export default async function LoginPage() {
   const u = await currentUser();
   if (u) redirect(homeFor(u.role));
   return (
-    <div className="relative grid min-h-dvh place-items-center bg-slate-950 px-4 py-10 text-slate-100">
+    <main className="relative grid min-h-dvh place-items-center bg-slate-950 px-4 py-10 text-slate-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(251,191,36,0.12),transparent_60%)]" />
       <div className="absolute right-5 top-5">
         <ThemeToggle compact />
@@ -37,6 +37,6 @@ export default async function LoginPage() {
           </Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

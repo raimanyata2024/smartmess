@@ -40,7 +40,7 @@ function ComplaintCard({ c, names, action, escalationHours }: Props & { c: Compl
             {names && c.triage && <Badge tone={PRIORITY_TONE[c.triage.priority]}>{c.triage.priority} priority</Badge>}
             {c.refunded ? <Badge tone="green">₹{c.refunded} refunded</Badge> : null}
           </div>
-          <h3 className="mt-2 font-bold">{c.title}</h3>
+          <h2 className="mt-2 font-bold">{c.title}</h2>
         </div>
         {active && <EscalationTag c={c} escalationHours={escalationHours} />}
       </div>
@@ -79,7 +79,7 @@ function EscalationTag({ c, escalationHours }: { c: Complaint; escalationHours: 
   const left = Math.max(0, escalationHours - hoursSince(c.createdAt));
   return (
     <span
-      className={`rounded-lg px-2 py-1 text-[11px] font-bold ${left < 12 ? "bg-rose-500/15 text-rose-500" : "bg-muted text-muted-foreground"}`}
+      className={`rounded-lg px-2 py-1 text-[11px] font-bold ${left < 12 ? "bg-rose-500/15 text-rose-700 dark:text-rose-300" : "bg-muted text-muted-foreground"}`}
     >
       ⏱ {left > 0 ? `${Math.floor(left)}h until escalation to warden` : "escalating…"}
     </span>

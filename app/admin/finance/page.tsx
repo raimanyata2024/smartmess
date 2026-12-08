@@ -90,7 +90,7 @@ export default async function Finance() {
           subtitle="Every sensitive action, who did it and when"
           right={<Badge tone="green">Append-only</Badge>}
         />
-        <div className="max-h-[420px] overflow-y-auto">
+        <div className="max-h-[420px] overflow-y-auto" tabIndex={0} role="region" aria-label="Audit log">
           <table className="w-full">
             <thead className="sticky top-0 border-y bg-card">
               <tr>

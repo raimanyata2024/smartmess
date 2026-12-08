@@ -148,7 +148,11 @@ export function Shell({
                 <ScanLine className="h-4 w-4" /> Scan Pass
               </Link>
             )}
-            <Link href={notifHref} className="relative grid h-10 w-10 place-items-center rounded-xl border" aria-label="Notifications">
+            <Link
+              href={notifHref}
+              className="relative grid h-10 w-10 place-items-center rounded-xl border"
+              aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+            >
               <Bell className="h-4 w-4" />
               {unread > 0 && (
                 <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-950">

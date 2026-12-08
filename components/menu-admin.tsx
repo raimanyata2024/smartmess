@@ -32,7 +32,12 @@ export function MenuCell({
   const dirty = val !== dishId || sp !== special;
   return (
     <div className="space-y-1.5">
-      <select value={val} onChange={(e) => setVal(e.target.value)} className="input !px-2 !py-1.5 text-xs">
+      <select
+        value={val}
+        onChange={(e) => setVal(e.target.value)}
+        aria-label={`Dish for ${slot} on ${date}`}
+        className="input !px-2 !py-1.5 text-xs"
+      >
         {dishes.map((d) => (
           <option key={d.id} value={d.id}>
             {d.emoji} {d.name}
@@ -138,8 +143,8 @@ export function FoodRecordForm({ date, slots }: { date: string; slots: Slot[] })
   const [left, setLeft] = useState("");
   return (
     <div className="grid gap-3 sm:grid-cols-5">
-      <input type="date" value={d} onChange={(e) => setD(e.target.value)} className="input" />
-      <select value={slot} onChange={(e) => setSlot(e.target.value as Slot)} className="input">
+      <input type="date" aria-label="Date" value={d} onChange={(e) => setD(e.target.value)} className="input" />
+      <select aria-label="Meal" value={slot} onChange={(e) => setSlot(e.target.value as Slot)} className="input">
         {(["breakfast", "lunch", "snacks", "dinner"] as Slot[]).map((s) => (
           <option key={s}>{s}</option>
         ))}
@@ -148,6 +153,7 @@ export function FoodRecordForm({ date, slots }: { date: string; slots: Slot[] })
         type="number"
         step="0.1"
         placeholder="Prepared (kg)"
+        aria-label="Prepared (kg)"
         value={prep}
         onChange={(e) => setPrep(e.target.value)}
         className="input"
@@ -156,6 +162,7 @@ export function FoodRecordForm({ date, slots }: { date: string; slots: Slot[] })
         type="number"
         step="0.1"
         placeholder="Leftover (kg)"
+        aria-label="Leftover (kg)"
         value={left}
         onChange={(e) => setLeft(e.target.value)}
         className="input"

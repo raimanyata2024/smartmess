@@ -28,7 +28,7 @@ export default async function FoodRecords() {
         <StatCard label="Meals served" value={fin.mealsServed} tone="violet" />
       </div>
       <Card className="p-5">
-        <h3 className="mb-3 font-bold">Log a meal record</h3>
+        <h2 className="mb-3 font-bold">Log a meal record</h2>
         <FoodRecordForm date={today()} slots={SLOTS} />
       </Card>
       <div className="grid gap-6 xl:grid-cols-2">

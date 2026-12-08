@@ -51,7 +51,9 @@ export default async function Inventory() {
                 <th className="table-head">In stock</th>
                 <th className="table-head">Min</th>
                 <th className="table-head">₹ / unit</th>
-                <th className="table-head"></th>
+                <th className="table-head">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y">

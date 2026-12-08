@@ -26,7 +26,7 @@ export default async function ScannerPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title={`Today's entries (${todays.length})`} />
-          <div className="max-h-[420px] overflow-y-auto">
+          <div className="max-h-[420px] overflow-y-auto" tabIndex={0} role="region" aria-label="Recent scans">
             <table className="w-full">
               <thead className="sticky top-0 border-y bg-card">
                 <tr>

@@ -144,14 +144,14 @@ export function Scanner({ slots, defaultSlot }: { slots: Slot[]; defaultSlot: Sl
   );
 }
 
-function scanDetail(r: ScanRes): string {
+export function scanDetail(r: ScanRes): string {
   if (!r.ok) return r.reason ?? "";
   if (r.note) return r.note;
   return r.charge ? `₹${r.charge} charged from wallet • balance ₹${r.student?.wallet}` : `Covered by monthly plan • ${r.slot}`;
 }
 
 /** Big green ALLOW / red DENY panel, readable from across the counter. */
-function ScanResultCard({ result }: { result: ScanRes | null }) {
+export function ScanResultCard({ result }: { result: ScanRes | null }) {
   return (
     <div
       aria-live="polite"
@@ -166,11 +166,18 @@ function ScanResultCard({ result }: { result: ScanRes | null }) {
       ) : (
         <div>
           {result.ok ? (
-            <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-500" />
+            <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-500" aria-hidden="true" />
           ) : (
-            <XCircle className="mx-auto h-20 w-20 text-rose-500" />
+            <XCircle className="mx-auto h-20 w-20 text-rose-500" aria-hidden="true" />
           )}
-          <p className={cn("mt-3 text-3xl font-black", result.ok ? "text-emerald-500" : "text-rose-500")}>{result.ok ? "ALLOW" : "DENY"}</p>
+          <p
+            className={cn(
+              "mt-3 text-3xl font-black",
+              result.ok ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400",
+            )}
+          >
+            {result.ok ? "ALLOW" : "DENY"}
+          </p>
           {result.student && (
             <>
               <p className="mt-3 text-xl font-black">{result.student.name}</p>

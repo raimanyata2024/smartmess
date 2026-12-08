@@ -57,7 +57,7 @@ export default async function Payments() {
         </Card>
         <Card className="p-6">
           <p className="eyebrow">Your payment model</p>
-          <h3 className="mt-1 text-2xl font-black">{subscribed ? "Monthly plan" : "Pay per meal"}</h3>
+          <h2 className="mt-1 text-2xl font-black">{subscribed ? "Monthly plan" : "Pay per meal"}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             {subscribed
               ? `All meals are covered until ${u.planValidUntil}. Cancel any meal before its cutoff and get a rebate (breakfast ₹${d.settings.skipRebate.breakfast}, lunch ₹${d.settings.skipRebate.lunch}, snacks ₹${d.settings.skipRebate.snacks}, dinner ₹${d.settings.skipRebate.dinner}).`

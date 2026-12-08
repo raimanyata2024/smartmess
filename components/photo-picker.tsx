@@ -100,6 +100,7 @@ export function UploadPhotoForm({ dishId, defaultLabel, onDone }: { dishId?: str
           type="file"
           accept="image/jpeg,image/png,image/webp"
           required
+          aria-label="Photo file (JPEG, PNG or WebP)"
           className="text-xs"
           onChange={(e) => {
             const f = e.target.files?.[0];
@@ -107,7 +108,13 @@ export function UploadPhotoForm({ dishId, defaultLabel, onDone }: { dishId?: str
           }}
         />
       </div>
-      <input name="label" defaultValue={defaultLabel} placeholder="What's in the photo? e.g. Rava Kesari" className="input" />
+      <input
+        name="label"
+        defaultValue={defaultLabel}
+        placeholder="What's in the photo? e.g. Rava Kesari"
+        aria-label="Photo caption"
+        className="input"
+      />
       <p className="text-[11px] text-muted-foreground">
         JPG/PNG/WebP up to 3 MB. It&apos;s saved to the library, so future dishes with a similar name pick it automatically.
       </p>

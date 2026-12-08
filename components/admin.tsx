@@ -114,14 +114,21 @@ export function ExpenseForm({ today }: { today: string }) {
   const [date, setDate] = useState(today);
   return (
     <div className="grid gap-3 sm:grid-cols-5">
-      <select value={cat} onChange={(e) => setCat(e.target.value as Expense["category"])} className="input">
+      <select aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value as Expense["category"])} className="input">
         {["groceries", "staff", "utilities", "maintenance", "gas", "other"].map((c) => (
           <option key={c}>{c}</option>
         ))}
       </select>
-      <input type="number" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="Amount ₹" className="input" />
-      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note" className="input" />
-      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input" />
+      <input
+        type="number"
+        value={amt}
+        onChange={(e) => setAmt(e.target.value)}
+        placeholder="Amount ₹"
+        aria-label="Amount in rupees"
+        className="input"
+      />
+      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note" aria-label="Note" className="input" />
+      <input type="date" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value)} className="input" />
       <button
         disabled={pending}
         onClick={() =>
@@ -164,7 +171,7 @@ export function BroadcastForm() {
   const [body, setBody] = useState("");
   return (
     <div className="space-y-3">
-      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className="input" />
+      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" aria-label="Title" className="input" />
       <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message to all students" className="input h-20" />
       <button
         disabled={pending}

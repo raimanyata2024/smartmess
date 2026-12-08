@@ -10,7 +10,7 @@ export function CardHeader({ title, subtitle, right }: { title: ReactNode; subti
   return (
     <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
       <div>
-        <h3 className="text-base font-bold tracking-tight">{title}</h3>
+        <h2 className="text-base font-bold tracking-tight">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
       </div>
       {right}
@@ -113,7 +113,7 @@ export const btn = {
   ghost:
     "inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition hover:bg-muted disabled:opacity-50",
   green:
-    "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-400 disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600 disabled:opacity-50",
   danger:
     "inline-flex items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-600 disabled:opacity-50",
   sm: "!px-3 !py-1.5 !text-xs",

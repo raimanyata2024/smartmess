@@ -57,12 +57,12 @@ export default async function PassPage() {
           ].map(({ icon: Icon, t, b }) => (
             <Card key={t} className="p-5">
               <Icon className="h-6 w-6 text-amber-500" />
-              <h3 className="mt-3 font-bold">{t}</h3>
+              <h2 className="mt-3 font-bold">{t}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{b}</p>
             </Card>
           ))}
           <Card className="p-5 sm:col-span-2">
-            <h3 className="font-bold">How it works at the counter</h3>
+            <h2 className="font-bold">How it works at the counter</h2>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
               <li>Open this page and show the live code (the moving green line proves it&apos;s live).</li>
               <li>Staff scan it — your plan or wallet balance is checked in under a second.</li>

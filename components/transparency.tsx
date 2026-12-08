@@ -85,7 +85,9 @@ export function TransparencyBoard() {
           <table className="w-full text-sm">
             <thead className="border-y bg-muted/40">
               <tr>
-                <th className="table-head"></th>
+                <th className="table-head">
+                  <span className="sr-only">Item</span>
+                </th>
                 <th className="table-head">{label(prev.month)}</th>
                 <th className="table-head">{label(cur.month)} (so far)</th>
               </tr>

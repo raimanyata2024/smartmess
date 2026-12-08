@@ -151,17 +151,31 @@ export function AreaTrend({
 }
 
 export function Donut({ data, height = 220 }: { data: { name: string; value: number; color: string }[]; height?: number }) {
+  const summary = data.map((d) => `${d.name} ₹${d.value.toLocaleString("en-IN")}`).join(", ");
   return (
-    <ResponsiveContainer width="100%" height={height}>
-      <PieChart>
-        <Pie data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="85%" paddingAngle={2} stroke="none">
-          {data.map((d) => (
-            <Cell key={d.name} fill={d.color} />
-          ))}
-        </Pie>
-        <Tooltip {...tip} formatter={(v: number) => "₹" + v.toLocaleString("en-IN")} />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
-      </PieChart>
-    </ResponsiveContainer>
+    <div role="img" aria-label={`Breakdown: ${summary}`}>
+      <div aria-hidden="true">
+        <ResponsiveContainer width="100%" height={height}>
+          <PieChart>
+            <Pie
+              rootTabIndex={-1}
+              data={data}
+              dataKey="value"
+              nameKey="name"
+              innerRadius="58%"
+              outerRadius="85%"
+              paddingAngle={2}
+              stroke="none"
+            >
+              {data.map((d) => (
+                <Cell key={d.name} fill={d.color} />
+              ))}
+            </Pie>
+            <Tooltip {...tip} formatter={(v: number) => "₹" + v.toLocaleString("en-IN")} />
+            <Legend wrapperStyle={{ fontSize: 12 }} />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }

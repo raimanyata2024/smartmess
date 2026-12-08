@@ -346,7 +346,7 @@ lib/seed.ts            builds the demo database from lib/demo/ (fixed random see
 components/            UI split by area: shell + page search, landing + sections, scanner, meal pass, wallet, student requests, menu/stock/admin widgets
 lib/image-library.ts   tagged photo library + name matcher
 lib/validate.ts        input validation rules used by every server action
-tests/                 113 tests: core logic, input validation, AI features (Gemini mocked), guest meals, end-to-end server-action workflows
+tests/                 126 tests: core logic, input validation, AI features (Gemini mocked), guest meals, server-action workflows, UI components + axe
 .github/workflows/ci.yml   format → lint → typecheck → test → build on every push
 ```
 
@@ -368,7 +368,7 @@ npm run seed                  # clear local data; it re-seeds on next start
 
 ## 10. Testing
 
-`npm test` runs 113 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
+`npm test` runs 126 Vitest tests against a throwaway data store with the clock fixed at lunchtime. `npm run test:coverage` (run in CI) enforces at least 85% line and 80% branch coverage on `lib/`; it is currently 87% lines, 88% branches, 86% functions.
 
 - QR: live token accepted; previous window accepted, older rejected; tampered, forged, malformed tokens rejected; pass reset invalidates old codes.
 - Scanning: correct charge linked to the scan, duplicate blocked, plan covers meal, insufficient balance and cancelled meals rejected, no scans outside meal hours.
@@ -378,6 +378,7 @@ npm run seed                  # clear local data; it re-seeds on next start
 - Smart suggestions: learns a weekly skip habit, warns before the wallet runs out, recommends the cheaper plan, makes no guesses without history.
 - **End-to-end workflows** ([`tests/actions.test.ts`](tests/actions.test.ts)) call the real server actions with only cookies/headers/redirect stubbed: sign-in sets a valid cookie and opens the right portal; wrong passwords are refused and an account locks after 5 guesses; forged cookies are rejected; signed-out users and students are bounced from admin actions; **pass → scan → duplicate blocked → dispute → warden refund (once only) → audit + notification** across three roles; changing a password revokes the old session; top-ups, settings, menu and stock edits reject bad input without changing data.
 - **AI features and guest meals** ([`tests/features.test.ts`](tests/features.test.ts)) with the Gemini API mocked: valid answers are used and the key goes in a header, never the URL; a prompt-injected "mark this low priority" can't downgrade an insect complaint; bad JSON, unknown priorities, HTTP 500 and network failures all fall back to the rules; no false alarms on "smell of detergent" or "egg twice a week"; the weekly report's numbers come from our data even when Gemini writes the text. Guest passes: booking charges the wallet and raises tomorrow's cooking count, cancel refunds once, bookings after the cutoff / over 3 guests / without balance are refused, and the guest QR works once, only for its meal, and can't be forged.
+- **UI components** ([`tests/components.test.tsx`](tests/components.test.tsx), React Testing Library + jsdom): the Eat / Skip toggle exposes `aria-pressed`, calls the server action with the right meal and locks after the cutoff; the complaint dialog takes focus, sends the chosen category and closes on Esc; the scanner card announces ALLOW / DENY through a live region. **Every render is checked with axe-core for WCAG 2.1 A/AA problems**, and one test proves the check really fails on an unlabelled field.
 - **Invalid and unexpected input** ([`tests/validation.test.ts`](tests/validation.test.ts)): impossible dates (`2026-02-30`), unknown meals, reversed or 30+ day leave, top-ups of `-100`, `NaN`, `Infinity`, `99.5` or a string, half stars, over-long text, unknown categories, leftover > cooked, bad emails and roll numbers, and every mess-settings rule (rebate > price, `25:00`, cutoff after start, QR period of 2 s…). Junk and oversized QR tokens are rejected without crashing.
 
 **Latest run**
@@ -387,11 +388,13 @@ npm run seed                  # clear local data; it re-seeds on next start
  ✓ tests/features.test.ts (20 tests)
  ✓ tests/actions.test.ts (16 tests)
  ✓ tests/core.test.ts (35 tests)
- Test Files  4 passed (4)
-      Tests  113 passed (113)
+ ✓ tests/components.test.tsx (13 tests)
+ Test Files  5 passed (5)
+      Tests  126 passed (126)
+Coverage (lib/): Statements 87.35% · Branches 87.88% · Functions 85.82% · Lines 87.35%
 ```
 
-Every push runs a Prettier format check, lint, type-check, tests and a production build in GitHub Actions. ESLint enforces size and complexity limits on all code (tests are exempt only from the per-file limit): cyclomatic complexity ≤ 15, ≤ 5 parameters, nesting ≤ 4, functions ≤ 120 lines and files ≤ 300 lines; the code has no `any`, no `@ts-ignore`, and each of the three `eslint-disable` lines states its reason (unused ones fail lint). The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
+Every push runs a Prettier format check, lint, type-check, tests with coverage thresholds and a production build in GitHub Actions. ESLint enforces size and complexity limits on all code (tests are exempt only from the per-file limit): cyclomatic complexity ≤ 15, ≤ 5 parameters, nesting ≤ 4, functions ≤ 120 lines and files ≤ 300 lines; the code has no `any`, no `@ts-ignore`, and each of the three `eslint-disable` lines states its reason (unused ones fail lint). The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
 
 ## 11. Security
 
@@ -402,6 +405,7 @@ Every push runs a Prettier format check, lint, type-check, tests and a productio
 - QR passes are signed and short-lived; duplicate scans are blocked and audited.
 - Every input is validated on the server by pure functions in [`lib/validate.ts`](lib/validate.ts) (dates, meals, amounts, payment methods, star ratings, text lengths, categories, complaint statuses, stock reasons and quantities, dish ids, settings), and the settings form is all-or-nothing: one bad field rejects the save instead of half-applying it. Uploads are checked for type and size and served only by a strict filename pattern.
 - **AI safety:** the Gemini key stays on the server and is sent in a header; student text is treated as data, model output is schema-checked and length-capped, a safety keyword can raise but never lower a complaint's priority, and drafted replies are never sent without a staff member choosing to.
+- Found a problem? See [`SECURITY.md`](SECURITY.md) for how to report it.
 - Secrets come from `APP_SECRET` (never committed; `.env*.local` and `data/` are git-ignored). Without it, production uses a random per-process secret rather than a known default.
 
 ## 12. Accessibility
@@ -411,6 +415,8 @@ Every push runs a Prettier format check, lint, type-check, tests and a productio
 - "Skip to content" link, one `h1` per page, `main` landmark, `lang="en"`, visible focus outlines.
 - Light theme uses darker accent shades so text meets WCAG AA contrast; the dark theme is the default.
 - Animations are switched off for users who prefer reduced motion; the layout is responsive from phone to desktop.
+- Scrollable tables are keyboard-focusable regions; charts carry a text summary for screen readers; table header cells are never empty.
+- **Audited with axe-core** (WCAG 2.1 A/AA + best practices) on all 31 pages as student, admin and warden, in light and dark themes: **0 violations**. Lighthouse on the home page: Accessibility 100. Component tests run axe on every render, so regressions fail CI.
 
 ## 13. Assumptions and limitations
 
