@@ -49,7 +49,7 @@ export interface Dish {
   kcal: number;
   protein: number;
   emoji: string;
-  /** photo under /public, e.g. /images/dishes/idli.jpg */
+  /** photo URL: an Unsplash library photo or an uploaded one under /api/uploads */
   image?: string;
   /** grams (or ml / pieces, matching the inventory unit) of each item per plate */
   ingredients: { itemId: string; perPlate: number }[];
@@ -86,7 +86,7 @@ export interface Scan {
   gate: string;
 }
 
-export type TxnType = "topup" | "meal" | "rebate" | "subscription" | "dispute_refund";
+export type TxnType = "topup" | "meal" | "rebate" | "subscription" | "dispute_refund" | "guest_meal" | "guest_refund";
 export interface Txn {
   id: string;
   userId: string;
@@ -113,6 +113,49 @@ export interface Rating {
 export type ComplaintStatus = "open" | "in_progress" | "resolved" | "escalated";
 export type ComplaintCategory = "food_quality" | "hygiene" | "service" | "billing_dispute" | "timing" | "other";
 
+export type Priority = "critical" | "high" | "normal" | "low";
+
+/** Result of complaint triage (Gemini or the keyword fallback). */
+export interface Triage {
+  priority: Priority;
+  /** possible health/safety risk: the warden is alerted immediately */
+  safety: boolean;
+  summary: string;
+  /** draft for staff; never sent automatically */
+  suggestedReply: string;
+  reason: string;
+  source: "gemini" | "rules";
+}
+
+/** Weekly mess report shown to the admin and warden. */
+export interface MessReport {
+  id: string;
+  weekEnding: string;
+  generatedAt: string;
+  generatedBy: string;
+  source: "gemini" | "rules";
+  headline: string;
+  wins: string[];
+  concerns: string[];
+  actions: string[];
+  studentVoice: string;
+  facts: Record<string, number | string>;
+}
+
+/** A prepaid meal a student books for a visitor (parent, friend). Single use, for one meal. */
+export interface GuestPass {
+  id: string;
+  hostId: string;
+  guestName: string;
+  date: string;
+  slot: Slot;
+  price: number;
+  status: "booked" | "used" | "cancelled";
+  createdAt: string;
+  usedAt?: string;
+  txnId?: string;
+}
+
 export interface Complaint {
   id: string;
   code: string;
@@ -128,6 +171,7 @@ export interface Complaint {
   scanId?: string;
   refunded?: number;
   remarks: { by: string; role: Role; text: string; at: string }[];
+  triage?: Triage;
 }
 
 export interface Notification {
@@ -204,4 +248,6 @@ export interface DB {
   audit: AuditEntry[];
   /** photos uploaded by the admin; added to the library for future matching */
   photos?: { url: string; label: string; tags: string[]; source: "upload" }[];
+  reports?: MessReport[];
+  guestPasses?: GuestPass[];
 }

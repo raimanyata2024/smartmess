@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Calendar, UtensilsCrossed, Star, AlertCircle, CreditCard, Bell, User, Settings,
   Headphones, Menu, X, LogOut, QrCode, Users2, ScanLine, Trash2, Package, LineChart, Brain, Landmark,
-  ShieldAlert, Clock3, Search, ChefHat,
+  ShieldAlert, Clock3, Search, ChefHat, UserPlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
@@ -21,6 +21,7 @@ const NAV: Record<string, Item[]> = {
     { href: "/student/pass", label: "Meal Pass (QR)", icon: QrCode },
     { href: "/student/menu", label: "Weekly Menu", icon: Calendar },
     { href: "/student/my-meals", label: "My Meals", icon: UtensilsCrossed },
+    { href: "/student/guests", label: "Guest Meals", icon: UserPlus },
     { href: "/student/crowd", label: "Best Time to Go", icon: Clock3 },
     { href: "/student/payments", label: "Payments & Plan", icon: CreditCard },
     { href: "/student/feedback", label: "Feedback", icon: Star },

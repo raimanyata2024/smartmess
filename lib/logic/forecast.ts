@@ -12,7 +12,8 @@ export function plannedHeadcount(date: string, slot: Slot) {
   const d = db();
   const students = d.users.filter((u) => u.role === "student").length;
   const out = d.optOuts.filter((o) => o.date === date && o.slot === slot).length;
-  return { students, optedOut: out, planned: students - out };
+  const guests = (d.guestPasses ?? []).filter((g) => g.date === date && g.slot === slot && g.status !== "cancelled").length;
+  return { students, optedOut: out, guests, planned: students - out + guests };
 }
 
 export function servedCount(date: string, slot: Slot) {
@@ -25,13 +26,13 @@ export function forecast(date: string) {
   return SLOTS.map((slot) => {
     const history = weights.map((_, i) => servedCount(addDays(date, -7 * (i + 1)), slot));
     const wma = Math.round(history.reduce((s, v, i) => s + v * weights[i], 0));
-    const { planned, students } = plannedHeadcount(date, slot);
-    // historical turnout ratio among planned students
+    const { planned, students, guests } = plannedHeadcount(date, slot);
+    // historical turnout ratio among planned students; booked guests are prepaid, so they all count
     const turnout = students ? wma / students : 0.8;
-    const adjusted = Math.round(planned * turnout);
-    const blended = Math.round(0.5 * wma + 0.5 * adjusted);
+    const adjusted = Math.round((planned - guests) * turnout);
+    const blended = Math.round(0.5 * wma + 0.5 * adjusted) + guests;
     const cook = Math.ceil(blended * 1.05);
-    return { slot, history, wma, planned, adjusted, blended, cook };
+    return { slot, history, wma, planned, guests, adjusted, blended, cook };
   });
 }
 

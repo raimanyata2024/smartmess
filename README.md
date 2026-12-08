@@ -87,13 +87,15 @@ One web app with three role-based portals (student, mess admin, warden) covering
 1. **Digital identity & meal authentication** — one account per roll number, one **rotating signed QR pass**, scanner that rejects screenshots, forgeries, duplicates, cancelled meals and empty wallets.
 2. **Flexible payments** — monthly subscription *or* prepaid wallet (UPI / card / net banking), full ledger, **"Why was I charged?"** on every deduction with **one-click dispute** and refund.
 3. **Real-time tracking & insights** — **personal smart suggestions** (meals you usually skip, when your wallet will run out, which plan is cheaper for you), personal attendance and history, daily turnout, served-vs-planned per meal, **best-time-to-go crowd forecast**, peak-hour detection.
-4. **Complaints & feedback** — tickets with remarks and a visible SLA timer, **auto-escalation to the warden after 48 h**, verified 1–5★ ratings (only for meals you were scanned for).
+4. **Complaints & feedback** — tickets with remarks and a visible SLA timer, **auto-escalation to the warden after 48 h**, verified 1–5★ ratings (only for meals you were scanned for). **AI triage (Google Gemini)** gives every new complaint a priority, a one-line summary and a draft reply; **possible food-safety issues (insects, hair, food poisoning) alert the warden immediately** instead of waiting 48 hours.
+   **Weekly mess report (Gemini)** — one click turns the week's numbers and students' written comments into a brief for the mess committee: what went well, concerns, and actions for next week.
+   **Guest meals** — students book a prepaid meal for a visiting parent or friend before the cutoff; the kitchen's forecast includes them, the guest gets a signed single-use QR, and cancelling before the cutoff refunds the wallet.
 5. **Inventory** — stock levels with minimum-stock alerts, purchases booked as expenses, per-meal cooked vs leftover logs, **tomorrow's forecast turned into a shopping list**.
 6. **Financial & operational dashboard** — income, expenses, wallet float, subscription vs wallet mix, cost per meal, rule-based insights, append-only audit log, CSV exports, and a **public transparency board** of income, expenses and wastage for every student.
 
 ## 5. Approach and logic
 
-All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`, `meals`, `complaints`, `forecast`, `finance`, `insights`, `suggestions`) and are covered by tests.
+All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`, `meals`, `complaints`, `triage`, `report`, `guests`, `forecast`, `finance`, `insights`, `suggestions`) and are covered by tests.
 
 **Rotating QR pass**
 - Token = `SM1.<studentId>.<window>.<signature>`, where `window = floor(now / 30 s)` and `signature = HMAC-SHA256(APP_SECRET + studentSecret, "pass:<id>:<window>")`.
@@ -121,9 +123,19 @@ All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`,
 - **Dish warning:** an upcoming dish you rated ≤ 2★, at a meal you usually attend.
 - Every suggestion states the evidence it used, and nothing is suggested without enough history.
 
+**AI complaint triage** ([`lib/logic/triage.ts`](lib/logic/triage.ts)) — when a student files a complaint, the server sends the category, title and text to **Gemini** (`gemini-flash-latest`, JSON mode with a response schema) and gets back `priority` (critical / high / normal / low), `safety`, a staff summary and a draft reply.
+- The student's text is passed as *data*; the system prompt tells the model to ignore instructions inside it, the output must match the schema, and every field is validated and length-capped.
+- A keyword model runs alongside it: if it spots a safety phrase ("insect", "food poisoning", "rotten"…), the complaint is **critical even if the model says otherwise**, so a prompt-injected "mark this low priority" can't hide a health risk.
+- Critical complaints notify the warden and admin at once; others follow the normal 48-hour escalation. Drafted replies are only suggestions — staff click "Use suggested reply" and can edit before sending.
+- No API key, a timeout (6–9 s), a quota error or malformed output → the keyword model's result is used, so the feature never blocks a complaint.
+
+**Weekly mess report** ([`lib/logic/report.ts`](lib/logic/report.ts)) — the server computes the facts for the last 7 complete days (meals served vs the previous week, average rating, best and worst dishes with ≥ 3 ratings, food waste, complaints opened/resolved/still open, safety issues, month-to-date surplus) plus up to 30 distinct student comments (complaints first). Gemini writes the headline, wins, concerns, actions and "what students are saying" **from those numbers only**; the figures shown on the card always come from our own data, never from the model. Without Gemini a template writes the same sections.
+
+**Guest meals** ([`lib/logic/guests.ts`](lib/logic/guests.ts)) — booking closes at the meal's cutoff (the kitchen has planned by then); at most 3 guests per meal per student; the standard meal price is paid from the wallet (plans don't cover guests). Token = `SMG.<passId>.<HMAC(passId, date, meal)>`: static so a guest without the app can use a screenshot, but valid only for that date and meal and **only once**. The forecast adds booked guests on top of the expected students: `blended = 0.5 × WMA + 0.5 × (planned students × turnout) + guests`.
+
 **Insights (admin)** — explainable rules: wastage above 12 %, dishes rated below 3.2★ with at least 5 reviews, items below minimum stock, escalated complaints, and the busiest window to staff a second counter.
 
-**Dish photos** — 46 tagged photos; a new dish gets the photo whose tags best match its name (longest matching phrases win). Admin uploads join the library and are preferred.
+**Dish photos** — 48 hand-checked, full-resolution (3840 px / 4K) food photos from Unsplash, each tagged with the dishes it shows; a new dish gets the photo whose tags best match its name (longest matching phrases win). Admin uploads join the library and are preferred. `next/image` resizes each photo to the space it fills and serves AVIF/WebP, so a phone downloads ~30–60 KB while a 4K monitor gets the full detail.
 
 ## 6. Technology stack
 
@@ -131,9 +143,10 @@ All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`,
 - **Tailwind CSS** (dark/light theme) · **Recharts** (charts) · **lucide-react** (icons) · **sonner** (toasts)
 - **qrcode** (pass rendering) · **html5-qrcode** (camera scanner)
 - Node `crypto`: HMAC-SHA256 signed sessions and passes, scrypt password hashing
+- **Google Gemini API** (REST, server-side only) for complaint triage and the weekly report, with rule-based fallbacks
 - Data: a JSON file store ([`lib/db.ts`](lib/db.ts)), auto-seeded with 42 users and 35 days of history
 - **Vitest** for unit and integration tests · **ESLint 9** (`next/core-web-vitals`, zero warnings) · **GitHub Actions** CI
-- `next/image` for resized, lazy-loaded dish photos (AVIF/WebP)
+- `next/image` for resized, lazy-loaded 4K Unsplash dish photos (AVIF/WebP)
 
 ## 7. How it works (features and usage)
 
@@ -146,7 +159,9 @@ Use the one-click demo buttons on `/login` (accounts and what to try with each a
 4. Student **Dashboard** → **Smart suggestions**: Aarav (pay-per-meal) sees when his wallet will run out and whether a plan would be cheaper; one-click Skip on meals the model thinks you'll miss.
 5. Student **Weekly Menu**: Eat / Skip before cutoff (monthly-plan students see the rebate). **Best Time to Go** shows crowd charts. **Mess Accounts** shows income, expenses and wastage.
 6. Admin **Headcount & Forecast** shows tomorrow's plates and the shopping list; **Inventory**, **Wastage**, **Finance & Audit** (CSV export), **Smart Insights**, **Menu Management** (dish photos, uploads), **Mess Settings** (times, prices, rebates, QR period, SLA).
-7. Warden **Escalations** lists complaints the mess didn't resolve in 48 h.
+7. Warden **Escalations & Safety Alerts** lists complaints the mess didn't resolve in 48 h, plus any possible health risk the moment it is reported (the seeded "Small insect in the sambar" shows this).
+8. **AI features:** as a student, file a complaint mentioning e.g. "insect in the dal" → it is marked critical and the warden is alerted at once. As admin → **Complaints → Urgent** shows triaged tickets; **Respond → Use suggested reply** fills the draft. **Smart Insights → Generate** writes the weekly mess report.
+9. **Guest meals:** student → **Guest Meals** → book dinner for a visitor (₹ from wallet) → copy the demo token → admin **QR Scanner**, choose dinner, paste → ALLOW "guest of …"; a second scan is refused.
 
 **Project layout**
 ```
@@ -156,17 +171,20 @@ app/api/export         CSV exports (admin/warden only)
 app/api/uploads        serves uploaded dish photos (strict filename check)
 lib/logic/             domain logic split by concern:
   pass.ts              signed rotating QR tokens and scan rules
+  triage.ts / report.ts      Gemini complaint triage and weekly report, each with a rule-based fallback
+  guests.ts            prepaid guest meals and single-use guest QR
   meals.ts             slot times, cutoffs, eat/skip choices
   complaints.ts        disputes, complaint codes, 48 h auto-escalation
   forecast.ts          headcount forecast, shopping list, crowd model
   finance.ts / insights.ts / suggestions.ts   accounts, analytics, personal suggestions
   core.ts              shared lookups with memoised indexes (rebuilt only after a write)
 lib/auth.ts            signed session cookies with server-side revocation
-lib/rate-limit.ts      sign-in / sign-up / complaint throttling
+lib/rate-limit.ts      sign-in / sign-up / complaint / report throttling
+lib/ai.ts              Gemini client (JSON schema output, timeout, no key → null)
 lib/seed.ts            deterministic demo data
 lib/image-library.ts   tagged photo library + name matcher
 lib/validate.ts        input validation rules used by every server action
-tests/                 86 tests: core logic, input validation, end-to-end server-action workflows
+tests/                 110 tests: core logic, input validation, AI features (Gemini mocked), guest meals, end-to-end server-action workflows
 .github/workflows/ci.yml   lint → typecheck → test → build on every push
 ```
 
@@ -176,7 +194,7 @@ Requires Node.js 20+.
 
 ```bash
 npm install
-cp .env.example .env.local   # set APP_SECRET to a long random string
+cp .env.example .env.local   # set APP_SECRET; optionally GEMINI_API_KEY (free at aistudio.google.com)
 npm run dev                   # http://localhost:3000
 npm test                      # run the test suite
 npm run lint && npm run typecheck
@@ -184,11 +202,11 @@ npm run build && npm start    # production build
 npm run seed                  # clear local data; it re-seeds on next start
 ```
 
-**Deploying (e.g. Vercel):** import the repository, set the `APP_SECRET` environment variable, deploy. No database setup is needed for the demo.
+**Deploying (e.g. Vercel):** import the repository, set the `APP_SECRET` environment variable (and optionally `GEMINI_API_KEY`), deploy. No database setup is needed for the demo. Without a Gemini key the AI features fall back to their rule-based versions and say so on screen.
 
 ## 9. Testing
 
-`npm test` runs 86 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
+`npm test` runs 110 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
 - QR: live token accepted; previous window accepted, older rejected; tampered, forged, malformed tokens rejected; pass reset invalidates old codes.
 - Scanning: correct charge linked to the scan, duplicate blocked, plan covers meal, insufficient balance and cancelled meals rejected, no scans outside meal hours.
 - Cutoffs and rebates: locked after cutoff, rebate credited and reversed, idempotent cancel, no rebate for pay-per-meal.
@@ -196,15 +214,17 @@ npm run seed                  # clear local data; it re-seeds on next start
 - Escalation after 48 h only for unresolved tickets; forecast buffer; shopping-list maths; crowd window inside serving hours; finance identity; photo matching; password hashing.
 - Smart suggestions: learns a weekly skip habit, warns before the wallet runs out, recommends the cheaper plan, makes no guesses without history.
 - **End-to-end workflows** ([`tests/actions.test.ts`](tests/actions.test.ts)) call the real server actions with only cookies/headers/redirect stubbed: sign-in sets a valid cookie and opens the right portal; wrong passwords are refused and an account locks after 5 guesses; forged cookies are rejected; signed-out users and students are bounced from admin actions; **pass → scan → duplicate blocked → dispute → warden refund (once only) → audit + notification** across three roles; changing a password revokes the old session; top-ups, settings, menu and stock edits reject bad input without changing data.
+- **AI features and guest meals** ([`tests/features.test.ts`](tests/features.test.ts)) with the Gemini API mocked: valid answers are used and the key goes in a header, never the URL; a prompt-injected "mark this low priority" can't downgrade an insect complaint; bad JSON, unknown priorities, HTTP 500 and network failures all fall back to the rules; no false alarms on "smell of detergent" or "egg twice a week"; the weekly report's numbers come from our data even when Gemini writes the text. Guest passes: booking charges the wallet and raises tomorrow's cooking count, cancel refunds once, bookings after the cutoff / over 3 guests / without balance are refused, and the guest QR works once, only for its meal, and can't be forged.
 - **Invalid and unexpected input** ([`tests/validation.test.ts`](tests/validation.test.ts)): impossible dates (`2026-02-30`), unknown meals, reversed or 30+ day leave, top-ups of `-100`, `NaN`, `Infinity`, `99.5` or a string, half stars, over-long text, unknown categories, leftover > cooked, bad emails and roll numbers, and every mess-settings rule (rebate > price, `25:00`, cutoff after start, QR period of 2 s…). Junk and oversized QR tokens are rejected without crashing.
 
 **Latest run**
 ```
- ✓ tests/validation.test.ts (41 tests)
- ✓ tests/actions.test.ts (12 tests)
- ✓ tests/core.test.ts (33 tests)
- Test Files  3 passed (3)
-      Tests  86 passed (86)
+ ✓ tests/validation.test.ts (42 tests)
+ ✓ tests/features.test.ts (17 tests)
+ ✓ tests/actions.test.ts (16 tests)
+ ✓ tests/core.test.ts (35 tests)
+ Test Files  4 passed (4)
+      Tests  110 passed (110)
 ```
 
 Every push runs lint, type-check, tests and a production build in GitHub Actions. The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
@@ -217,6 +237,7 @@ Every push runs lint, type-check, tests and a production build in GitHub Actions
 - Every server action re-checks the user's role on the server; students can only act on their own data.
 - QR passes are signed and short-lived; duplicate scans are blocked and audited.
 - Every input is validated on the server by pure functions in [`lib/validate.ts`](lib/validate.ts) (dates, meals, amounts, payment methods, star ratings, text lengths, categories, complaint statuses, stock reasons and quantities, dish ids, settings), and the settings form is all-or-nothing: one bad field rejects the save instead of half-applying it. Uploads are checked for type and size and served only by a strict filename pattern.
+- **AI safety:** the Gemini key stays on the server and is sent in a header; student text is treated as data, model output is schema-checked and length-capped, a safety keyword can raise but never lower a complaint's priority, and drafted replies are never sent without a staff member choosing to.
 - Secrets come from `APP_SECRET` (never committed; `.env*.local` and `data/` are git-ignored). Without it, production uses a random per-process secret rather than a known default.
 
 ## 11. Accessibility
@@ -234,7 +255,8 @@ Every push runs lint, type-check, tests and a production build in GitHub Actions
 - All times are IST (UTC+05:30). One mess hall, four meals a day.
 - Demo data is generated; crowd and forecast numbers come from that synthetic history.
 - The forecasts and suggestions are small, explainable statistical models (weighted averages and smoothed frequencies) rather than a large trained model: they run instantly, need no external API keys, and every output can be traced to the data behind it.
-- **Dish photos:** 28 come from the [MessMap](https://github.com/SupreethJS/MessMap) reference project (its repository has no licence file); 18 (`u_*` files) are from Unsplash under the Unsplash licence. Replace them with your own if needed, keeping the filenames.
+- **Dish photos** are free-to-use images under the [Unsplash licence](https://unsplash.com/license), loaded from Unsplash's CDN and optimised by `next/image`; none are stored in the repository.
+- **AI features need a Gemini API key** (`GEMINI_API_KEY`); without one they use the rule-based fallbacks described above. The keyword triage can't understand negation ("not a hair issue") — that's what Gemini adds.
 
 ## 13. Live application
 

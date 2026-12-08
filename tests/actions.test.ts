@@ -22,6 +22,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 import {
+  complaintAction, weeklyReportAction, bookGuestAction,
   changePasswordAction, disputeAction, getPassTokenAction, loginAction, scanAction, settingsAction,
   setMenuAction, stockAction, topUpAction, updateComplaintAction,
 } from "@/app/actions";
@@ -205,5 +206,42 @@ describe("money and settings", () => {
     expect((await stockAction(item.id, 5, "stolen" as never, "")).ok).toBe(false);
     expect((await stockAction(item.id, -5, "purchase", "")).ok).toBe(false);
     expect(db().inventory[0].qty).toBe(qty);
+  });
+});
+
+describe("AI-assisted workflows (rule fallback, no API key)", () => {
+  it("a food-safety complaint alerts the warden immediately instead of after 48 hours", async () => {
+    const s = newStudent(100);
+    signInAs(s.id);
+    const r = await complaintAction("food_quality", "Insect in my dal", "Found an insect in the dal at lunch today.");
+    expect(r.ok).toBe(true);
+    expect(r.message).toMatch(/warden has been alerted/);
+    const c = db().complaints.find((x) => x.userId === s.id)!;
+    expect(c.triage).toMatchObject({ priority: "critical", safety: true });
+    expect(c.status).toBe("open");
+    expect(db().notifications.some((n) => n.userId === "role:warden" && n.title.includes(c.code) && /safety/i.test(n.title))).toBe(true);
+  });
+
+  it("an ordinary complaint waits for normal escalation", async () => {
+    const s = newStudent(100);
+    signInAs(s.id);
+    await complaintAction("service", "Counter opened late", "Breakfast counter opened 10 minutes late.");
+    const c = db().complaints.find((x) => x.userId === s.id)!;
+    expect(c.triage?.safety).toBe(false);
+    expect(db().notifications.some((n) => n.userId === "role:warden" && n.title.includes(c.code))).toBe(false);
+  });
+
+  it("admins and wardens can generate the weekly report; students can't", async () => {
+    signInAs("u_warden");
+    expect((await weeklyReportAction()).ok).toBe(true);
+    expect(db().reports?.[0]).toMatchObject({ generatedBy: "Dr. Shalini Menon", source: "rules" });
+    signInAs(newStudent(0).id);
+    expect(await redirectOf(weeklyReportAction())).toBe("/student/dashboard");
+  });
+
+  it("guest booking validates input on the server", async () => {
+    signInAs(newStudent(500).id);
+    expect((await bookGuestAction("<img src=x>", "2026-12-09", "lunch")).ok).toBe(false);
+    expect((await bookGuestAction("Meena Sharma", "2026-12-09", "lunch")).ok).toBe(true);
   });
 });

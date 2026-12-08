@@ -6,7 +6,7 @@ import { Badge, Card, CardHeader, PageHeader, StatCard } from "@/components/ui";
 import { PlanButtons, TopUpButton, WhyCharged } from "@/components/student";
 import { cap, cn, inr } from "@/lib/utils";
 
-const TYPE_LABEL = { topup: ["Top-up", "green"], meal: ["Meal charge", "red"], rebate: ["Cancel rebate", "violet"], subscription: ["Subscription", "blue"], dispute_refund: ["Dispute refund", "green"] } as const;
+const TYPE_LABEL = { topup: ["Top-up", "green"], meal: ["Meal charge", "red"], rebate: ["Cancel rebate", "violet"], subscription: ["Subscription", "blue"], dispute_refund: ["Dispute refund", "green"], guest_meal: ["Guest meal", "red"], guest_refund: ["Guest refund", "green"] } as const;
 
 export default async function Payments() {
   const u = await requireUser(["student"]);

@@ -6,6 +6,8 @@ import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { SimpleBar } from "@/components/charts";
 import { SLOTS } from "@/lib/types";
 import { cap, cn } from "@/lib/utils";
+import { db } from "@/lib/db";
+import { ReportCard } from "@/components/report-card";
 
 export default async function Insights() {
   await requireUser(["admin"]);
@@ -15,6 +17,7 @@ export default async function Insights() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Explainable analytics" title="Smart Insights & Demand Prediction" subtitle="Forecasts and recommendations computed from scans, ratings, stock and wastage logs. Each one states the rule or model behind it, so a manager can check it." />
+      <ReportCard report={db().reports?.[0]} />
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((i) => (
           <Card key={i.title} className={cn("border-l-4 p-5", i.tone === "red" ? "border-l-rose-500" : i.tone === "amber" ? "border-l-amber-400" : "border-l-emerald-500")}>

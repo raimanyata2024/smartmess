@@ -53,7 +53,8 @@ describe("rotating QR pass", () => {
     const a = addStudent("payg", 500);
     const b = addStudent("payg", 500);
     const [, , win, sig] = passToken(a).token.split(".");
-    expect(verifyToken(`SM1.${a.id}.${win}.${sig.slice(0, -1)}x`).ok).toBe(false);
+    const flipped = sig.slice(0, -1) + (sig.endsWith("x") ? "y" : "x"); // always a different last character
+    expect(verifyToken(`SM1.${a.id}.${win}.${flipped}`).ok).toBe(false);
     expect(verifyToken(`SM1.${b.id}.${win}.${sig}`).ok).toBe(false); // a's signature on b's id
     expect(verifyToken("hello world").ok).toBe(false);
     expect(verifyToken("SM1.nobody.1.abc").ok).toBe(false);
@@ -218,7 +219,9 @@ describe("photo auto-match", () => {
     ["Hyderabadi Chicken Biryani", /biryani/i],
     ["Vada Pav", /pav bhaji/i],
     ["Filter Coffee", /coffee/i],
-    ["Gulab Jamun", /custard|pudding/i],
+    ["Gulab Jamun", /gulab jamun/i],
+    ["Rava Kesari", /sweets/i],
+    ["Paneer Tikka Masala", /paneer tikka/i],
   ])("%s → %s", (name, label) => {
     expect(matchPhoto(name, PHOTO_LIBRARY)?.label).toMatch(label);
   });
@@ -227,8 +230,10 @@ describe("photo auto-match", () => {
     expect(matchPhoto("Pasta Arrabbiata", PHOTO_LIBRARY)).toBeUndefined();
   });
 
-  it("every seeded dish has a photo", () => {
+  it("every seeded dish has a photo, and every library photo is a full-resolution Unsplash image", () => {
     expect(db().dishes.filter((d) => !d.image)).toHaveLength(0);
+    for (const p of PHOTO_LIBRARY) expect(p.url).toMatch(/^https:\/\/images\.unsplash\.com\/photo-[\w-]+\?w=3840/);
+    expect(new Set(PHOTO_LIBRARY.map((p) => p.url)).size).toBe(PHOTO_LIBRARY.length); // no duplicates
   });
 });
 

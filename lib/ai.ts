@@ -1,0 +1,54 @@
+/**
+ * Minimal Google Gemini client (REST, no SDK). Server-only: the key never reaches the browser.
+ *
+ * Every caller has a rule-based fallback, so the app behaves the same — just less fluently —
+ * when GEMINI_API_KEY is missing, the quota is exhausted, or the call is slow.
+ */
+const API = "https://generativelanguage.googleapis.com/v1beta/models";
+
+export const aiEnabled = () => Boolean(process.env.GEMINI_API_KEY);
+export const aiModel = () => process.env.GEMINI_MODEL || "gemini-flash-latest";
+
+interface GeminiOptions {
+  /** instructions the model must follow regardless of what the user text says */
+  system: string;
+  /** OpenAPI-style schema; the answer is returned as parsed JSON */
+  schema: Record<string, unknown>;
+  timeoutMs?: number;
+}
+
+/** Returns parsed JSON from Gemini, or null on any failure (no key, timeout, bad output). */
+export async function geminiJson<T>(prompt: string, { system, schema, timeoutMs = 9000 }: GeminiOptions): Promise<T | null> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API}/${encodeURIComponent(aiModel())}:generateContent`, {
+      method: "POST",
+      signal: ctrl.signal,
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: "application/json", responseSchema: schema },
+      }),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      console.warn(`[ai] Gemini returned ${res.status}; using the rule-based fallback`);
+      return null;
+    }
+    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+    return JSON.parse(text) as T;
+  } catch (e) {
+    console.warn(`[ai] Gemini call failed (${(e as Error).name}); using the rule-based fallback`);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Trims model output to a plain single-paragraph string of at most `max` characters. */
+export const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");

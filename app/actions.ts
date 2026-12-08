@@ -11,14 +11,14 @@ import {
   audit, cutoffPassed, nextComplaintCode, notify, passToken, performScan, raiseDispute, setMealChoice,
 } from "@/lib/logic";
 import { addDays, today } from "@/lib/time";
-import { allPhotos } from "@/lib/logic";
+import { allPhotos, bookGuest, buildWeeklyReport, cancelGuest, triageComplaint } from "@/lib/logic";
 import { matchPhoto, tagsFromName } from "@/lib/image-library";
 import { DATA_DIR, fillMissingPhotos } from "@/lib/db";
 import fs from "fs";
 import path from "path";
 import type { ComplaintCategory, ComplaintStatus, Expense, Slot } from "@/lib/types";
 import { SLOTS } from "@/lib/types";
-import { checkBroadcast, checkComplaint, checkComplaintUpdate, checkStockMove, checkExpense, checkFoodRecord, checkLeave, checkMealChoice, checkRating, checkRegistration, checkTopUp, parseSettings } from "@/lib/validate";
+import { checkBroadcast, checkComplaint, checkComplaintUpdate, checkStockMove, checkExpense, checkFoodRecord, checkGuest, checkLeave, checkMealChoice, checkRating, checkRegistration, checkTopUp, parseSettings } from "@/lib/validate";
 
 type Result = { ok: boolean; message: string };
 
@@ -197,16 +197,44 @@ export async function complaintAction(category: ComplaintCategory, title: string
   const invalid = checkComplaint(category, String(title ?? ""), String(body ?? ""));
   if (invalid) return { ok: false, message: invalid };
   if (!rateLimit(`complaint:${u.id}`, 5, 60 * 60_000).ok) return { ok: false, message: "You've raised 5 complaints in the last hour. Please wait before adding more." };
+  // Gemini (or the keyword fallback) rates urgency and drafts a reply for staff before the ticket is saved
+  const triage = await triageComplaint(category, title.trim(), body.trim());
   let code = "";
   mutate((d) => {
     code = nextComplaintCode(d);
     const now = new Date().toISOString();
-    d.complaints.unshift({ id: id("c_"), code, userId: u.id, category, title: title.trim(), body: body.trim(), status: "open", createdAt: now, updatedAt: now, remarks: [] });
-    notify(d, "role:admin", `New complaint ${code}`, title.trim(), "complaint");
-    audit(d, u.name, "complaint.create", code);
+    d.complaints.unshift({ id: id("c_"), code, userId: u.id, category, title: title.trim(), body: body.trim(), status: "open", createdAt: now, updatedAt: now, remarks: [], triage });
+    if (triage.safety) {
+      // possible health risk: the warden hears about it now, not after the 48-hour escalation
+      notify(d, "role:warden", `Food-safety alert ${code}`, `'${title.trim()}': ${triage.summary}`, "complaint");
+      notify(d, "role:admin", `Food-safety alert ${code}`, triage.summary, "complaint");
+      audit(d, "System", "complaint.safety_alert", `${code} flagged as a possible health risk (${triage.source})`);
+    } else notify(d, "role:admin", `New complaint ${code}`, title.trim(), "complaint");
+    audit(d, u.name, "complaint.create", `${code} (${triage.priority} priority)`);
   });
   revalidateAll();
-  return { ok: true, message: `Complaint ${code} logged. If it isn't solved in 48 h it goes to the warden automatically.` };
+  return {
+    ok: true,
+    message: triage.safety
+      ? `Complaint ${code} logged as a possible health risk. The warden has been alerted now. If you feel unwell, please visit the infirmary.`
+      : `Complaint ${code} logged. If it isn't solved in 48 h it goes to the warden automatically.`,
+  };
+}
+
+export async function bookGuestAction(guestName: string, date: string, slot: Slot): Promise<Result> {
+  const u = await requireUser(["student"]);
+  const invalid = checkGuest(String(guestName ?? ""), date, slot, today());
+  if (invalid) return { ok: false, message: invalid };
+  const r = bookGuest(u, String(guestName), date, slot);
+  revalidateAll();
+  return r;
+}
+
+export async function cancelGuestAction(passId: string): Promise<Result> {
+  const u = await requireUser(["student"]);
+  const r = cancelGuest(u, String(passId ?? ""));
+  revalidateAll();
+  return r;
 }
 
 export async function disputeAction(txnId: string, reason: string): Promise<Result> {
@@ -474,6 +502,19 @@ export async function broadcastAction(title: string, body: string): Promise<Resu
   });
   revalidateAll();
   return { ok: true, message: "Announcement sent to all students." };
+}
+
+/** Writes this week's mess report (Gemini, or a template from the same numbers) and keeps the last 8. */
+export async function weeklyReportAction(): Promise<Result> {
+  const u = await requireUser(["admin", "warden"]);
+  if (!rateLimit(`report:${u.id}`, 6, 60 * 60_000).ok) return { ok: false, message: "You've generated 6 reports in the last hour. Try again later." };
+  const report = await buildWeeklyReport(u.name);
+  mutate((d) => {
+    d.reports = [report, ...(d.reports ?? [])].slice(0, 8);
+    audit(d, u.name, "report.generate", `Weekly report for week ending ${report.weekEnding} (${report.source})`);
+  });
+  revalidateAll();
+  return { ok: true, message: report.source === "gemini" ? "Weekly report written by Gemini from this week's data." : "Weekly report generated from this week's data." };
 }
 
 export async function resetDemoAction(): Promise<Result> {

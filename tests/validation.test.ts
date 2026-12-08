@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkBroadcast, checkComplaint, checkComplaintUpdate, checkExpense, checkStockMove, checkFoodRecord, checkLeave, checkMealChoice,
+  checkBroadcast, checkComplaint, checkComplaintUpdate, checkExpense, checkGuest, checkStockMove, checkFoodRecord, checkLeave, checkMealChoice,
   checkRating, checkRegistration, checkTopUp, isDateKey, parseSettings,
 } from "@/lib/validate";
 import { DEFAULT_SETTINGS } from "@/lib/seed";
@@ -131,5 +131,18 @@ describe("admin inputs", () => {
     expect(checkStockMove(NaN, "wasted", "")).toMatch(/quantity/);
     expect(checkStockMove(1e9, "purchase", "")).toMatch(/quantity/);
     expect(checkStockMove(5, "stolen", "")).toMatch(/reason/);
+  });
+});
+
+describe("guest bookings", () => {
+  const T = "2026-12-08";
+  it("needs a real name and a date within two weeks", () => {
+    expect(checkGuest("Meena Sharma", "2026-12-09", "dinner", T)).toBe(ok);
+    expect(checkGuest("D'Souza-Rao Jr.", "2026-12-09", "dinner", T)).toBe(ok);
+    expect(checkGuest("", "2026-12-09", "dinner", T)).toMatch(/name/);
+    expect(checkGuest("<script>", "2026-12-09", "dinner", T)).toMatch(/name/);
+    expect(checkGuest("Meena", "2026-12-07", "dinner", T)).toMatch(/14 days/);
+    expect(checkGuest("Meena", "2026-12-30", "dinner", T)).toMatch(/14 days/);
+    expect(checkGuest("Meena", "2026-12-09", "brunch", T)).toMatch(/meal/i);
   });
 });

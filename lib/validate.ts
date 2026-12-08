@@ -91,6 +91,15 @@ export function checkStockMove(delta: unknown, reason: unknown, note: string): s
   return null;
 }
 
+export function checkGuest(guestName: string, date: unknown, slot: unknown, todayKey: string): string | null {
+  const meal = checkMealChoice(date, slot);
+  if (meal) return meal;
+  const n = guestName.trim();
+  if (n.length < 2 || n.length > 60 || !/^[\p{L} .'-]+$/u.test(n)) return "Enter the guest's name (letters only, up to 60 characters).";
+  if ((date as string) < todayKey || (date as string) > addDays(todayKey, 14)) return "Guest meals can be booked up to 14 days ahead.";
+  return null;
+}
+
 export function checkBroadcast(title: string, body: string): string | null {
   if (!title.trim() || title.length > 120) return "Title required (up to 120 characters).";
   if (body.length > 1000) return "Message up to 1000 characters.";

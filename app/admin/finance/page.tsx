@@ -44,7 +44,7 @@ export default async function Finance() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader title="Revenue mix" subtitle="Subscription vs pay-per-meal" />
-          <div className="px-2 pb-4"><Donut data={[{ name: "Monthly plans", value: fin.subs, color: "#6366f1" }, { name: "Per-meal charges", value: fin.mealCharges, color: "#10b981" }, { name: "Rebates & refunds", value: fin.rebates + fin.disputes, color: "#f43f5e" }]} /></div>
+          <div className="px-2 pb-4"><Donut data={[{ name: "Monthly plans", value: fin.subs, color: "#6366f1" }, { name: "Per-meal charges", value: fin.mealCharges, color: "#10b981" }, { name: "Guest meals", value: fin.guests, color: "#f59e0b" }, { name: "Rebates & refunds", value: fin.rebates + fin.disputes, color: "#f43f5e" }]} /></div>
         </Card>
         <Card>
           <CardHeader title="Top-ups by method" />

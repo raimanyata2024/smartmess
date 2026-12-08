@@ -8,7 +8,7 @@ import { btn } from "./ui";
 import { cn } from "@/lib/utils";
 import {
   addDishAction, addInventoryItemAction, broadcastAction, expenseAction, foodRecordAction, resetDemoAction, scanAction,
-  setMenuAction, settingsAction, stockAction, updateComplaintAction,
+  setMenuAction, settingsAction, stockAction, updateComplaintAction, weeklyReportAction,
 } from "@/app/actions";
 import type { ComplaintStatus, Expense, Slot } from "@/lib/types";
 import type { Photo } from "@/lib/image-library";
@@ -90,7 +90,7 @@ export function Scanner({ slots, defaultSlot }: { slots: Slot[]; defaultSlot: Sl
           </div>
         )}
         <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); lastRef.current = { t: "", at: 0 }; submit(token); }}>
-          <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="SM1.u_s01.…  (paste token)" className="input font-mono text-xs" />
+          <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="SM1.… or SMG.… (paste a student or guest token)" aria-label="Pass token" className="input font-mono text-xs" />
           <button disabled={busy} className={btn.primary}>Verify</button>
         </form>
       </div>
@@ -108,7 +108,7 @@ export function Scanner({ slots, defaultSlot }: { slots: Slot[]; defaultSlot: Sl
               </>
             )}
             <p className="mt-3 text-sm font-semibold">
-              {result.ok ? (result.charge ? `₹${result.charge} charged from wallet • balance ₹${result.student?.wallet}` : `Covered by monthly plan • ${result.slot}`) : result.reason}
+              {result.ok ? (result.note ?? (result.charge ? `₹${result.charge} charged from wallet • balance ₹${result.student?.wallet}` : `Covered by monthly plan • ${result.slot}`)) : result.reason}
             </p>
           </div>
         )}
@@ -241,7 +241,7 @@ export function AddItemButton() {
 
 /* ───────── complaint handling (admin + warden) ───────── */
 
-export function ComplaintActions({ id, status, dispute, refunded }: { id: string; status: ComplaintStatus; dispute: boolean; refunded: boolean }) {
+export function ComplaintActions({ id, status, dispute, refunded, suggestedReply }: { id: string; status: ComplaintStatus; dispute: boolean; refunded: boolean; suggestedReply?: string }) {
   const [open, setOpen] = useState(false);
   const [st, setSt] = useState<ComplaintStatus>(status === "open" ? "in_progress" : status);
   const [remark, setRemark] = useState("");
@@ -257,8 +257,15 @@ export function ComplaintActions({ id, status, dispute, refunded }: { id: string
             <button key={s} type="button" aria-pressed={st === s} onClick={() => setSt(s)} className={cn("rounded-xl border py-2 text-[11px] font-bold capitalize", st === s && "border-amber-400 bg-amber-400/15")}>{s.replace("_", " ")}</button>
           ))}
         </div>
-        <label className="label mt-4" htmlFor="complaint-remark">Remark (visible to the student)</label>
-        <textarea id="complaint-remark" value={remark} onChange={(e) => setRemark(e.target.value)} className="input h-24" />
+        <div className="mt-4 flex items-end justify-between gap-2">
+          <label className="label mb-0" htmlFor="complaint-remark">Remark (visible to the student)</label>
+          {suggestedReply && (
+            <button type="button" onClick={() => setRemark(suggestedReply)} className="text-xs font-bold text-violet-700 underline-offset-2 hover:underline dark:text-violet-300">
+              ✦ Use suggested reply
+            </button>
+          )}
+        </div>
+        <textarea id="complaint-remark" value={remark} onChange={(e) => setRemark(e.target.value)} className="input mt-1 h-24" maxLength={1000} />
         {dispute && !refunded && (
           <label className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-semibold">
             <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} /> Uphold dispute & refund the charge to the wallet
@@ -267,6 +274,16 @@ export function ComplaintActions({ id, status, dispute, refunded }: { id: string
         <button disabled={pending} onClick={() => run(() => updateComplaintAction(id, st, remark, refund), (ok) => ok && setOpen(false))} className={cn(btn.primary, "mt-4 w-full")}>Save</button>
       </Modal>
     </>
+  );
+}
+
+/** Asks the server to write this week's report; the page re-renders with it. */
+export function GenerateReportButton({ ai }: { ai: boolean }) {
+  const { pending, run } = useAction();
+  return (
+    <button disabled={pending} onClick={() => run(() => weeklyReportAction())} className={cn(btn.primary, btn.sm)} aria-busy={pending}>
+      {pending ? "Writing report…" : ai ? "✦ Generate with Gemini" : "Generate report"}
+    </button>
   );
 }
 

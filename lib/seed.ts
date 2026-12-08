@@ -1,7 +1,8 @@
 import type { DB, Dish, InventoryItem, Slot, User, Txn, Scan, Settings } from "./types";
 import { SLOTS } from "./types";
 import { hashPassword, id } from "./crypto";
-import { PHOTO_LIBRARY, matchPhoto } from "./image-library";
+import { PHOTOS, PHOTO_LIBRARY, matchPhoto } from "./image-library";
+import { ruleTriage } from "./logic/triage";
 import { addDays, dateKey, hm, isoAt, minutesOfDay, prettyDate, today, weekday } from "./time";
 
 /* Deterministic PRNG so every fresh install gets the same demo history. */
@@ -86,18 +87,18 @@ const DISHES: Dish[] = [
   D("gulab", "Gulab Jamun (Sweet)", "🍡", true, 280, 5, "Saturday dessert — soft dumplings in cardamom syrup.", [["milk", 0.05], ["sugar", 0.04], ["oil", 0.01]]),
 ];
 
-/** Dish photos (from the MessMap reference project's public/images/dishes). */
-const IMAGES: Record<string, string> = {
+/** Each seeded dish gets a hand-checked photo; new dishes are matched by name. */
+const IMAGES: Record<string, keyof typeof PHOTOS> = {
   idli: "idli", dosa: "masala_dosa", poha: "poha", upma: "pongal", paratha: "aloo_paratha", poori: "poori",
-  eggbhurji: "upma", rice_sambar: "rice_sambar", rajma: "dal_rice", chole: "chole", biryani: "chicken_biryani",
-  vegbiryani: "veg_pulav", dal_rice: "dal_rice", curdrice: "curd_rice", chickencurry: "chicken_curry", samosa: "samosa",
-  bonda: "aloo_bonda", pakora: "corn_chat", sandwich: "veg_cutlet", chicken65: "chicken_65", paneer: "paneer_naan",
-  chapati_dal: "chapati_dal", eggcurry: "egg_curry", friedrice: "veg_fried_rice", aloo_gobi: "aloo_gobhi", khichdi: "dal_rice",
+  eggbhurji: "pongal", rice_sambar: "thali", rajma: "dal_rice", chole: "chole", biryani: "chicken_biryani",
+  vegbiryani: "veg_biryani", dal_rice: "dal", curdrice: "curd", chickencurry: "chicken_curry", samosa: "samosa",
+  bonda: "pakora", pakora: "chana_chaat", sandwich: "tikki", chicken65: "chicken_fry", paneer: "paneer_masala",
+  chapati_dal: "roti", eggcurry: "egg_curry", friedrice: "fried_rice", aloo_gobi: "mixed_veg", khichdi: "khichdi",
+  gulab: "gulab_jamun",
 };
 for (const d of DISHES) {
-  const f = IMAGES[d.id.replace("dish_", "")];
-  if (f) d.image = `/images/dishes/${f}.jpg`;
-  else d.image = matchPhoto(d.name, PHOTO_LIBRARY)?.url;
+  const key = IMAGES[d.id.replace("dish_", "")];
+  d.image = key ? PHOTOS[key].url : matchPhoto(d.name, PHOTO_LIBRARY)?.url;
 }
 
 /** Weekly rotation [breakfast, lunch, snacks, dinner] indexed by weekday (0 = Sunday). */
@@ -363,6 +364,7 @@ export function buildSeed(): DB {
     C("fans", "u_s17", "other", "Fans not working on the B side of the hall", "Three ceiling fans near the B-side tables have been off for two days.", at(-1, 14 * 60), "in_progress",
       [{ by: ADMIN, role: "admin", text: "Electrician booked for tomorrow morning.", at: at(-1, 18 * 60) }]),
     C("plates", "u_s23", "hygiene", "Plates are not dried properly", "Plates are stacked wet and smell of detergent.", ago(40), "open"),
+    C("insect", "u_s19", "food_quality", "Small insect in the sambar at breakfast", "Found a small black insect in my sambar bowl at the breakfast counter. Two friends at my table stopped eating too.", ago(2), "open"),
     C("nonveg", "u_s28", "food_quality", "More non-veg options on weekdays", "Only one non-veg dinner on weekdays — can we add egg at breakfast twice a week?", ago(3), "open"),
     C("upi", "u_s31", "other", "UPI top-up failed but money was debited", "Paid ₹500 via UPI on Friday night; bank shows debit but the wallet wasn't updated.", at(-4, 22 * 60 + 15), "resolved",
       [{ by: ADMIN, role: "admin", text: "Payment gateway confirmed the payment arrived late; ₹500 credited to the wallet.", at: at(-3, 11 * 60 + 30) }]),
@@ -376,7 +378,11 @@ export function buildSeed(): DB {
     drafts.push(C("dispute_b", otherPayg.id, "billing_dispute", `Dispute: ${pDisputed.note}`, "I had cancelled this meal from the app, but I was still charged.", ago(5), "open", [], { scanId: pDisputed.scanId }));
   }
   drafts.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const complaints: DB["complaints"] = drafts.map((dr, i) => { const c = { ...dr, id: id("c_"), code: `C-${101 + i}` } as DB["complaints"][number] & { key?: string }; delete c.key; return c; });
+  const complaints: DB["complaints"] = drafts.map((dr, i) => {
+    const c = { ...dr, id: id("c_"), code: `C-${101 + i}`, triage: ruleTriage(dr.category, dr.title, dr.body) } as DB["complaints"][number] & { key?: string };
+    delete c.key;
+    return c;
+  });
   const code = (key: string) => `C-${101 + drafts.findIndex((d) => d.key === key)}`;
 
   // the upheld dispute refunds the wallet
@@ -460,6 +466,8 @@ export function buildSeed(): DB {
     // staff
     N("role:warden", `Complaint ${code("queue")} escalated`, "'Long queue at lunch counter' was not resolved within 48 hours.", at(-4, 13 * 60 + 20), "complaint"),
     N("role:warden", `Complaint ${code("water")} escalated`, "'Drinking water tastes odd' was not resolved within 48 hours.", at(-18, 8 * 60 + 30), "complaint"),
+    N("role:warden", `Food-safety alert ${code("insect")}`, "'Small insect in the sambar at breakfast' was flagged as a possible health risk and sent to you straight away.", ago(2), "complaint"),
+    N("role:admin", `Food-safety alert ${code("insect")}`, "Possible health risk reported at breakfast. Check the batch and reply to the student.", ago(2), "complaint"),
     N("role:admin", "Low stock alert", "Some items are below minimum stock — check Inventory.", at(0, Math.min(nowMin, 7 * 60 + 30)), "system"),
   ];
 

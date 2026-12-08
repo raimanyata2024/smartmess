@@ -32,6 +32,13 @@ const nextConfig = {
   poweredByHeader: false,
   // dish photo uploads go through a server action (3 MB max file)
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  // 4K dish photos from Unsplash are resized per device and served as AVIF/WebP, cached for 30 days
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com", pathname: "/photo-*" }],
+    formats: ["image/avif", "image/webp"],
+    qualities: [75, 85],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -5,6 +5,7 @@ import { today } from "../time";
 import type { Scan, Slot, User } from "../types";
 import { audit, dishById, hasEaten } from "./core";
 import { hasActivePlan, slotAt } from "./meals";
+import { scanGuest } from "./guests";
 
 /* ───────────────────────── ⭐ moving QR pass ───────────────────────── */
 
@@ -46,9 +47,12 @@ export interface ScanResult {
   charge?: number;
   slot?: Slot;
   scanId?: string;
+  /** shown instead of the charge line, e.g. for prepaid guest meals */
+  note?: string;
 }
 
 export function performScan(token: string, adminName: string, gate: string, slotOverride?: Slot): ScanResult {
+  if (token.trim().startsWith("SMG.")) return scanGuest(token, adminName, gate, slotOverride);
   const v = verifyToken(token);
   if (!v.ok) return { ok: false, reason: v.reason };
   const slot = slotOverride || slotAt();
