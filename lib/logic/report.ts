@@ -179,6 +179,7 @@ const list = (v: unknown) =>
         .slice(0, 4)
     : [];
 
+/** Weekly mess report: numbers from the data, wording by Gemini when available, else by rules. */
 export async function buildWeeklyReport(by: string, end = addDays(today(), -1)): Promise<MessReport> {
   const facts = weekFacts(end);
   const ai = await geminiJson<Partial<Brief>>(`Week ending ${end}. Data:\n${JSON.stringify(facts)}`, {

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 const ICON = { menu: Utensils, wallet: Wallet, complaint: AlertCircle, system: Info, meal: Bell };
 
+/** Notification inbox shared by all three portals. */
 export function NotificationsPage({ user }: { user: User }) {
   const list = notificationsFor(user);
   const unread = list.filter((n) => !n.readBy.includes(user.id)).length;

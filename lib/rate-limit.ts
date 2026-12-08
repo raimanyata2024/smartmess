@@ -5,6 +5,7 @@
 const g = globalThis as unknown as { __smartmessRate?: Map<string, { count: number; resetAt: number }> };
 const buckets = (g.__smartmessRate ??= new Map());
 
+/** Fixed-window, in-memory rate limiter: allows `max` calls per key per window, else says when to retry. */
 export function rateLimit(
   key: string,
   max: number,

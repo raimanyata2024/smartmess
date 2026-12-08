@@ -50,6 +50,7 @@ function useQrCamera(on: boolean, onCode: (text: string) => void, onFail: () => 
   }, [on]);
 }
 
+/** Gate scanner: reads a QR from the camera or a pasted token and shows the result. */
 export function Scanner({ slots, defaultSlot }: { slots: Slot[]; defaultSlot: Slot | null }) {
   const [token, setToken] = useState("");
   const [gate, setGate] = useState("Gate 1");
@@ -144,6 +145,7 @@ export function Scanner({ slots, defaultSlot }: { slots: Slot[]; defaultSlot: Sl
   );
 }
 
+/** One-line explanation of a scan result: the charge, the plan, a guest note or the reason it was refused. */
 export function scanDetail(r: ScanRes): string {
   if (!r.ok) return r.reason ?? "";
   if (r.note) return r.note;

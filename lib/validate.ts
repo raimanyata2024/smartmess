@@ -6,20 +6,25 @@
 import { SLOTS, type ComplaintCategory, type Expense, type Settings, type Slot } from "./types";
 import { addDays } from "./time";
 
+/** Accepted complaint categories. */
 export const COMPLAINT_CATEGORIES: ComplaintCategory[] = ["food_quality", "hygiene", "service", "billing_dispute", "timing", "other"];
+/** Accepted expense categories. */
 export const EXPENSE_CATEGORIES: Expense["category"][] = ["groceries", "staff", "utilities", "maintenance", "gas", "other"];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** True for a real calendar date in YYYY-MM-DD form (rejects 2026-02-30). */
 export function isDateKey(v: unknown): v is string {
   if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
   const d = new Date(v + "T00:00:00Z");
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v; // rejects 2026-02-30
 }
 
+/** True for one of the four meal names. */
 export const isSlot = (v: unknown): v is Slot => typeof v === "string" && (SLOTS as string[]).includes(v);
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
+/** Validates the sign-up form; returns an error message or null. */
 export function checkRegistration(i: { name: string; email: string; password: string; rollNo: string }): string | null {
   if (!i.name.trim() || i.name.length > 80) return "Enter your full name (up to 80 characters).";
   if (!EMAIL.test(i.email) || i.email.length > 120) return "Enter a valid email address.";
@@ -28,30 +33,35 @@ export function checkRegistration(i: { name: string; email: string; password: st
   return null;
 }
 
+/** Validates a wallet top-up amount; returns an error message or null. */
 export function checkTopUp(amount: unknown): string | null {
   if (!finite(amount) || !Number.isInteger(amount) || amount < 50 || amount > 10000)
     return "Top-up must be a whole amount between ₹50 and ₹10,000.";
   return null;
 }
 
+/** Validates the date and meal of an Eat / Skip choice; returns an error message or null. */
 export function checkMealChoice(date: unknown, slot: unknown): string | null {
   if (!isDateKey(date)) return "Invalid date.";
   if (!isSlot(slot)) return "Invalid meal.";
   return null;
 }
 
+/** Validates a leave range (in order, at most 30 days); returns an error message or null. */
 export function checkLeave(from: unknown, to: unknown): string | null {
   if (!isDateKey(from) || !isDateKey(to) || to < from) return "Pick a valid date range.";
   if (to > addDays(from, 30)) return "Leave can be at most 30 days.";
   return null;
 }
 
+/** Validates whole stars 1–5 and the comment length; returns an error message or null. */
 export function checkRating(stars: unknown, comment: string): string | null {
   if (!finite(stars) || !Number.isInteger(stars) || stars < 1 || stars > 5) return "Rating must be 1–5 stars.";
   if (comment.length > 300) return "Keep the comment under 300 characters.";
   return null;
 }
 
+/** Validates a complaint's category, title and details; returns an error message or null. */
 export function checkComplaint(category: unknown, title: string, body: string): string | null {
   if (!COMPLAINT_CATEGORIES.includes(category as ComplaintCategory)) return "Pick a category.";
   if (title.trim().length < 4 || body.trim().length < 6) return "Add a short title and a description.";
@@ -59,6 +69,7 @@ export function checkComplaint(category: unknown, title: string, body: string): 
   return null;
 }
 
+/** Validates a food record (leftover can't exceed cooked); returns an error message or null. */
 export function checkFoodRecord(date: unknown, slot: unknown, preparedKg: unknown, leftoverKg: unknown): string | null {
   const meal = checkMealChoice(date, slot);
   if (meal) return meal;
@@ -68,6 +79,7 @@ export function checkFoodRecord(date: unknown, slot: unknown, preparedKg: unknow
   return null;
 }
 
+/** Validates an expense's category, amount, note and date; returns an error message or null. */
 export function checkExpense(category: unknown, amount: unknown, note: string, date: string): string | null {
   if (!EXPENSE_CATEGORIES.includes(category as Expense["category"])) return "Pick a category.";
   if (!finite(amount) || amount <= 0 || amount > 10_000_000) return "Amount must be a positive number.";
@@ -76,15 +88,19 @@ export function checkExpense(category: unknown, amount: unknown, note: string, d
   return null;
 }
 
+/** Accepted complaint statuses. */
 export const COMPLAINT_STATUSES = ["open", "in_progress", "resolved", "escalated"] as const;
+/** Accepted reasons for a stock movement. */
 export const STOCK_REASONS = ["purchase", "consumed", "wasted", "adjust"] as const;
 
+/** Validates a complaint status change and remark; returns an error message or null. */
 export function checkComplaintUpdate(status: unknown, remark: string): string | null {
   if (!(COMPLAINT_STATUSES as readonly unknown[]).includes(status)) return "Pick a valid status.";
   if (remark.length > 1000) return "Keep the remark under 1000 characters.";
   return null;
 }
 
+/** Validates a stock movement's quantity, reason and note; returns an error message or null. */
 export function checkStockMove(delta: unknown, reason: unknown, note: string): string | null {
   if (!(STOCK_REASONS as readonly unknown[]).includes(reason)) return "Pick a reason.";
   if (!finite(delta) || delta === 0 || Math.abs(delta) > 100000) return "Enter a quantity.";
@@ -93,6 +109,7 @@ export function checkStockMove(delta: unknown, reason: unknown, note: string): s
   return null;
 }
 
+/** Validates a guest booking's name, date and meal; returns an error message or null. */
 export function checkGuest(guestName: string, date: unknown, slot: unknown, todayKey: string): string | null {
   const meal = checkMealChoice(date, slot);
   if (meal) return meal;
@@ -102,6 +119,7 @@ export function checkGuest(guestName: string, date: unknown, slot: unknown, toda
   return null;
 }
 
+/** Validates a broadcast's title and body; returns an error message or null. */
 export function checkBroadcast(title: string, body: string): string | null {
   if (!title.trim() || title.length > 120) return "Title required (up to 120 characters).";
   if (body.length > 1000) return "Message up to 1000 characters.";

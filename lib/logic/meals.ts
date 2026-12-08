@@ -8,6 +8,7 @@ import { must } from "../utils";
 
 /* ───────────────────────── slot timing ───────────────────────── */
 
+/** Start, end and cutoff times of a meal from the settings. */
 export function slotTimes(slot: Slot) {
   const c = db().settings.slots[slot];
   return { start: hm(c.start), end: hm(c.end), cutoff: hm(c.cutoff) };
@@ -44,10 +45,12 @@ export function slotAt(now = new Date()): Slot | null {
 
 /* ───────────────────────── meal plans / cancel + refund ───────────────────────── */
 
+/** True if the student cancelled this meal. */
 export function isOptedOut(userId: string, date: string, slot: Slot) {
   return db().optOuts.some((o) => o.userId === userId && o.date === date && o.slot === slot);
 }
 
+/** Cancels or restores one meal before its cutoff; idempotent, and handles the plan rebate. */
 export function setMealChoice(userId: string, date: string, slot: Slot, eating: boolean): { ok: boolean; message: string } {
   if (cutoffPassed(date, slot)) return { ok: false, message: "The cutoff for this meal has passed — plan is locked." };
   return mutate((d) => {
@@ -101,6 +104,7 @@ export function setMealChoice(userId: string, date: string, slot: Slot, eating: 
   });
 }
 
+/** True if the student's monthly plan covers the date. */
 export function hasActivePlan(u: User, date = today()) {
   return u.plan === "monthly" && !!u.planValidUntil && u.planValidUntil >= date;
 }

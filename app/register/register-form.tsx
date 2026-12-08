@@ -13,37 +13,37 @@ export function RegisterForm() {
         <label className="label" htmlFor="f-name">
           Full name
         </label>
-        <input id="f-name" name="name" required className={field} />
+        <input id="f-name" name="name" autoComplete="name" required className={field} />
       </div>
       <div className="col-span-2">
         <label className="label" htmlFor="f-email">
           College email
         </label>
-        <input id="f-email" name="email" type="email" required className={field} />
+        <input id="f-email" name="email" type="email" autoComplete="email" required className={field} />
       </div>
       <div>
         <label className="label" htmlFor="f-rollNo">
           Roll number
         </label>
-        <input id="f-rollNo" name="rollNo" required className={field} placeholder="2024CS123" />
+        <input id="f-rollNo" name="rollNo" autoComplete="off" required className={field} placeholder="2024CS123" />
       </div>
       <div>
         <label className="label" htmlFor="f-password">
           Password
         </label>
-        <input id="f-password" name="password" type="password" required minLength={6} className={field} />
+        <input id="f-password" name="password" type="password" autoComplete="new-password" required minLength={6} className={field} />
       </div>
       <div>
         <label className="label" htmlFor="f-hostel">
           Hostel block
         </label>
-        <input id="f-hostel" name="hostel" className={field} placeholder="Block A" />
+        <input id="f-hostel" name="hostel" autoComplete="address-line1" className={field} placeholder="Block A" />
       </div>
       <div>
         <label className="label" htmlFor="f-room">
           Room
         </label>
-        <input id="f-room" name="room" className={field} placeholder="101" />
+        <input id="f-room" name="room" autoComplete="address-line2" className={field} placeholder="101" />
       </div>
       <div className="col-span-2">
         <p className="label" id="plan-label">

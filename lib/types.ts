@@ -1,5 +1,6 @@
 export type Role = "student" | "admin" | "warden";
 export type Slot = "breakfast" | "lunch" | "snacks" | "dinner";
+/** The four daily meals in serving order. */
 export const SLOTS: Slot[] = ["breakfast", "lunch", "snacks", "dinner"];
 
 export interface User {

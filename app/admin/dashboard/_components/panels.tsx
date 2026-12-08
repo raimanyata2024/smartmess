@@ -26,7 +26,7 @@ export function SlotBoard() {
           return (
             <div key={s} className={cn("rounded-2xl border p-4", next.date === t && next.slot === s && "border-amber-400")}>
               <div className="flex items-center justify-between">
-                <p className="font-black">{cap(s)}</p>
+                <h3 className="font-black">{cap(s)}</h3>
                 <span className="text-[11px] text-muted-foreground">
                   {fmtSlotTime(c.start)}–{fmtSlotTime(c.end)}
                 </span>
@@ -144,9 +144,9 @@ export function InsightsCard({ lowCount }: { lowCount: number }) {
       <div className="space-y-3 px-5 pb-5">
         {tips.map((i) => (
           <div key={i.title} className="rounded-xl border p-3">
-            <p className="flex items-center gap-2 text-sm font-bold">
+            <h3 className="flex items-center gap-2 text-sm font-bold">
               <Brain className="h-4 w-4 text-violet-500" /> {i.title}
-            </p>
+            </h3>
             <p className="mt-1 text-xs text-muted-foreground">{i.detail}</p>
           </div>
         ))}

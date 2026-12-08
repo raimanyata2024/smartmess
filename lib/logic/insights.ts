@@ -9,6 +9,7 @@ import { finance } from "./finance";
 
 /* ───────────────────────── student stats ───────────────────────── */
 
+/** A student's month: meals eaten, attendance, spend, ratings, open complaints and food saved. */
 export function studentStats(u: User) {
   const d = db();
   const month = monthKey(today());
@@ -49,6 +50,7 @@ export function studentStats(u: User) {
 
 /* ───────────────────────── rule-based insights ───────────────────────── */
 
+/** Plain-language findings for the admin (wastage, ratings, demand, stock), each tagged red, amber or green. */
 export function insights() {
   const d = db();
   const out: { tone: "red" | "amber" | "green"; title: string; detail: string }[] = [];

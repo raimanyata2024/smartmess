@@ -4,6 +4,7 @@ import type { DB } from "./types";
 import { buildSeed } from "./seed";
 import { PHOTO_LIBRARY, matchPhoto } from "./image-library";
 
+/** Where the JSON store lives: ./data locally, /tmp on Vercel. */
 export const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/smartmess" : path.join(process.cwd(), "data"));
 const FILE = path.join(DATA_DIR, "db.json");
 const VERSION = 6;
@@ -92,6 +93,7 @@ export function memo<T>(key: string, build: (d: DB) => T): T {
   return value;
 }
 
+/** Replaces the store with freshly generated demo data. */
 export function resetDb() {
   g.__smartmessDb = buildSeed();
   g.__smartmessAutoAt = undefined; // fresh data: let the next page load run automations immediately

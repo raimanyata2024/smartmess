@@ -6,6 +6,7 @@ import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
+/** Accessible dialog: labelled by its title, takes focus on open, returns it on close, closes on Esc. */
 export function Modal({
   open,
   onClose,
@@ -77,6 +78,7 @@ export function useAction() {
   return { pending, run };
 }
 
+/** Switches between light and dark themes. */
 export function ThemeToggle({ compact }: { compact?: boolean }) {
   const { resolvedTheme, setTheme } = useTheme();
   const dark = resolvedTheme !== "light";
@@ -96,6 +98,7 @@ export function ThemeToggle({ compact }: { compact?: boolean }) {
   );
 }
 
+/** Five stars showing a rating; each star is a labelled button when onChange is given. */
 export function Stars({ value, onChange, size = 18 }: { value: number; onChange?: (v: number) => void; size?: number }) {
   return (
     <div className="flex gap-0.5">

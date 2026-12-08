@@ -11,6 +11,7 @@ import { cutoffPassed, slotAt } from "./meals";
 import type { ScanResult } from "./pass";
 import { must } from "../utils";
 
+/** Most guests one student can bring to a single meal. */
 export const MAX_GUESTS_PER_MEAL = 3;
 type R = { ok: boolean; message: string };
 
@@ -19,10 +20,12 @@ const sig = (p: Pick<GuestPass, "id" | "date" | "slot">) => hmac(`guest:${p.id}:
 /** Token inside the guest's QR. Static (the guest may not have the app) but signed and single use. */
 export const guestToken = (p: GuestPass) => `SMG.${p.id}.${sig(p)}`;
 
+/** A student's guest bookings, newest first. */
 export function guestPassesOf(hostId: string) {
   return (db().guestPasses ?? []).filter((g) => g.hostId === hostId).sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot));
 }
 
+/** Books a prepaid guest meal: charges the wallet and raises the cooking count. */
 export function bookGuest(host: User, guestName: string, date: string, slot: Slot): R {
   if (cutoffPassed(date, slot))
     return { ok: false, message: `Booking for ${slot} on this day closed at the cutoff — the kitchen has already planned quantities.` };
@@ -65,6 +68,7 @@ export function bookGuest(host: User, guestName: string, date: string, slot: Slo
   });
 }
 
+/** Cancels a guest booking before the cutoff and refunds it once. */
 export function cancelGuest(host: User, passId: string): R {
   return mutate((d) => {
     const p = (d.guestPasses ?? []).find((g) => g.id === passId && g.hostId === host.id);

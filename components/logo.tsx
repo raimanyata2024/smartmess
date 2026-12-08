@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 
+/** SmartMess logo mark. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span

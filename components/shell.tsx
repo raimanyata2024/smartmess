@@ -36,6 +36,7 @@ import { ThemeToggle } from "./client-ui";
 import { logoutAction } from "@/app/actions";
 import type { Role } from "@/lib/types";
 import { PageSearch } from "./page-search";
+import { MobileMenu } from "./mobile-menu";
 
 type Item = { href: string; label: string; icon: typeof LayoutDashboard; badge?: boolean };
 
@@ -77,6 +78,7 @@ const NAV: Record<string, Item[]> = {
   ],
 };
 
+/** Portal frame: sidebar navigation, top bar with search, notifications and theme toggle. */
 export function Shell({
   role,
   user,
@@ -119,18 +121,15 @@ export function Shell({
         Skip to content
       </a>
       <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 lg:block">{sidebar}</aside>
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-[280px]">{sidebar}</div>
-        </div>
-      )}
+      {open && <MobileMenu onClose={() => setOpen(false)}>{sidebar}</MobileMenu>}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur sm:px-6">
           <button
             className="grid h-10 w-10 place-items-center rounded-xl border lg:hidden"
             onClick={() => setOpen(true)}
             aria-label="Open menu"
+            aria-expanded={open}
+            aria-controls="mobile-menu"
           >
             <Menu className="h-5 w-5" />
           </button>

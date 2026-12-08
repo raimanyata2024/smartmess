@@ -8,6 +8,7 @@ import { bookGuestAction, cancelGuestAction } from "@/app/actions";
 import { cn } from "@/lib/utils";
 import type { Slot } from "@/lib/types";
 
+/** Form to book a guest meal for a chosen day and meal. */
 export function GuestForm({
   days,
   prices,
@@ -78,6 +79,7 @@ export function GuestForm({
   );
 }
 
+/** Cancels one guest booking after confirmation. */
 export function CancelGuestButton({ id, name }: { id: string; name: string }) {
   const { pending, run } = useAction();
   return (

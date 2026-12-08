@@ -10,6 +10,7 @@ import { addInventoryItemAction, stockAction } from "@/app/actions";
 
 /* ───────── inventory ───────── */
 
+/** Opens the form to record a stock movement for one item. */
 export function StockButton({ itemId, name, unit }: { itemId: string; name: string; unit: string }) {
   const [open, setOpen] = useState(false);
   const [qty, setQty] = useState("");
@@ -66,6 +67,7 @@ export function StockButton({ itemId, name, unit }: { itemId: string; name: stri
   );
 }
 
+/** Opens the form to add a new inventory item. */
 export function AddItemButton() {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(addInventoryItemAction, null);

@@ -4,7 +4,7 @@ import { RegisterForm } from "./register-form";
 
 export default function RegisterPage() {
   return (
-    <div className="grid min-h-dvh place-items-center bg-slate-950 px-4 py-10 text-slate-100">
+    <main className="grid min-h-dvh place-items-center bg-slate-950 px-4 py-10 text-slate-100">
       <div className="w-full max-w-lg">
         <div className="mb-6 flex flex-col items-center text-center">
           <Link href="/" aria-label="SmartMess home">
@@ -23,6 +23,6 @@ export default function RegisterPage() {
           </Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

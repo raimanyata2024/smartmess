@@ -115,7 +115,7 @@ export function SmartSuggestions({ u, smart }: { u: Student; smart: ReturnType<t
                   : "border-emerald-500/40 bg-emerald-500/5",
             )}
           >
-            <p className="text-sm font-bold">{it.title}</p>
+            <h3 className="text-sm font-bold">{it.title}</h3>
             <p className="text-xs text-muted-foreground">{it.detail}</p>
             {it.date && it.slot && (
               <div className="mt-1">

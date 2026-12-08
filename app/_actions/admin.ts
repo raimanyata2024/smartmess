@@ -25,6 +25,7 @@ import { must } from "@/lib/utils";
 import { revalidateAll } from "./shared";
 import type { Result } from "./shared";
 
+/** Admin: verifies a student or guest QR at the gate, records the meal and charges the wallet if needed. */
 export async function scanAction(token: string, gate: string, slot?: Slot) {
   const u = await requireUser(["admin"]);
   const r = performScan(token, u.name, gate, slot);
@@ -32,6 +33,7 @@ export async function scanAction(token: string, gate: string, slot?: Slot) {
   return r;
 }
 
+/** Admin or warden: changes a complaint's status, adds a remark and, for upheld disputes, refunds the charge. */
 export async function updateComplaintAction(
   complaintId: string,
   status: ComplaintStatus,
@@ -80,6 +82,7 @@ export async function updateComplaintAction(
   return r;
 }
 
+/** Admin: sets the dish (and chef's-special flag) for one meal on one day. */
 export async function setMenuAction(date: string, slot: Slot, dishId: string, special: boolean): Promise<Result> {
   const u = await requireUser(["admin"]);
   const invalid = checkMealChoice(date, slot) ?? (db().dishes.some((x) => x.id === dishId) ? null : "Unknown dish.");
@@ -101,6 +104,7 @@ export async function setMenuAction(date: string, slot: Slot, dishId: string, sp
   return { ok: true, message: "Menu saved and students notified." };
 }
 
+/** Admin: adds a new dish to the menu library from the dish form. */
 export async function addDishAction(_: unknown, form: FormData): Promise<Result> {
   const u = await requireUser(["admin"]);
   const name = String(form.get("name") || "").trim();
@@ -130,6 +134,7 @@ export async function addDishAction(_: unknown, form: FormData): Promise<Result>
   };
 }
 
+/** Admin: sets the photo shown for a dish. */
 export async function setDishImageAction(dishId: string, url: string | null): Promise<Result> {
   const u = await requireUser(["admin"]);
   if (url && !allPhotos().some((p) => p.url === url)) return { ok: false, message: "Unknown photo." };
@@ -173,6 +178,7 @@ export async function uploadPhotoAction(form: FormData): Promise<Result> {
   return { ok: true, message: `Photo “${label}” added to the library.` };
 }
 
+/** Admin: logs how much food was cooked and left over for one meal. */
 export async function foodRecordAction(date: string, slot: Slot, preparedKg: number, leftoverKg: number): Promise<Result> {
   const u = await requireUser(["admin"]);
   const invalid = checkFoodRecord(date, slot, preparedKg, leftoverKg);
@@ -188,6 +194,7 @@ export async function foodRecordAction(date: string, slot: Slot, preparedKg: num
   return { ok: true, message: `Logged. Wastage ${((leftoverKg / preparedKg) * 100).toFixed(1)}%.` };
 }
 
+/** Admin: records a stock movement (purchase, use, waste or correction) for an inventory item. */
 export async function stockAction(
   itemId: string,
   delta: number,
@@ -221,6 +228,7 @@ export async function stockAction(
   return r;
 }
 
+/** Admin: adds a new item to inventory from the item form. */
 export async function addInventoryItemAction(_: unknown, form: FormData): Promise<Result> {
   const u = await requireUser(["admin"]);
   const name = String(form.get("name") || "").trim();
@@ -241,6 +249,7 @@ export async function addInventoryItemAction(_: unknown, form: FormData): Promis
   return { ok: true, message: `${name} added.` };
 }
 
+/** Admin: records a mess expense, which then shows in the public accounts. */
 export async function expenseAction(category: Expense["category"], amount: number, note: string, date: string): Promise<Result> {
   const u = await requireUser(["admin"]);
   const invalid = checkExpense(category, amount, String(note ?? ""), String(date ?? ""));
@@ -253,6 +262,7 @@ export async function expenseAction(category: Expense["category"], amount: numbe
   return { ok: true, message: "Expense recorded." };
 }
 
+/** Admin: saves mess settings all-or-nothing; one invalid field rejects the whole form. */
 export async function settingsAction(_: unknown, form: FormData): Promise<Result> {
   const u = await requireUser(["admin"]);
   const parsed = parseSettings((k) => String(form.get(k) ?? ""), db().settings);
@@ -265,6 +275,7 @@ export async function settingsAction(_: unknown, form: FormData): Promise<Result
   return { ok: true, message: "Settings saved." };
 }
 
+/** Admin: sends a notification to every user. */
 export async function broadcastAction(title: string, body: string): Promise<Result> {
   const u = await requireUser(["admin", "warden"]);
   const invalid = checkBroadcast(String(title ?? ""), String(body ?? ""));
@@ -297,6 +308,7 @@ export async function weeklyReportAction(): Promise<Result> {
   };
 }
 
+/** Admin: restores the demo data to its starting state. */
 export async function resetDemoAction(): Promise<Result> {
   await requireUser(["admin"]);
   resetDb();
@@ -304,6 +316,7 @@ export async function resetDemoAction(): Promise<Result> {
   return { ok: true, message: "Demo data reset." };
 }
 
+/** Returns the signed-in user's name and role, or null when signed out. */
 export async function whoAmI() {
   const u = await currentUser();
   return u ? { name: u.name, role: u.role } : null;

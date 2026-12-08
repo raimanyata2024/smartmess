@@ -12,6 +12,7 @@ import type { Slot } from "@/lib/types";
 
 /* ───────── Eat / Skip toggle with cutoff ───────── */
 
+/** Eat / Skip buttons for one meal, or a locked label once the cutoff has passed. */
 export function MealToggle({
   date,
   slot,
@@ -119,6 +120,7 @@ function PassFacts({ plan, wallet, todayStatus }: { plan: string; wallet: number
 
 /* ───────── ⭐ Moving QR pass ───────── */
 
+/** The student's live meal pass: a QR that changes every 30 seconds and can be reset if a phone is lost. */
 export function MovingQR({
   name,
   rollNo,

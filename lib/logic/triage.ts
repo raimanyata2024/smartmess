@@ -6,7 +6,9 @@
 import { clean, geminiJson } from "../ai";
 import type { ComplaintCategory, Priority, Triage } from "../types";
 
+/** Complaint priorities, most urgent first. */
 export const PRIORITIES: Priority[] = ["critical", "high", "normal", "low"];
+/** Sort order of each priority (0 = most urgent). */
 export const PRIORITY_RANK: Record<Priority, number> = { critical: 0, high: 1, normal: 2, low: 3 };
 
 // phrases, not single loose words: "smell of detergent" or "egg twice a week" must not raise an alarm

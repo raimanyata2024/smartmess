@@ -20,6 +20,7 @@ import { MealToggle } from "@/components/meal-pass";
 import { NewComplaintButton } from "@/components/student-requests";
 import { ScanResultCard, scanDetail } from "@/components/scanner";
 import { CardHeader, StatCard } from "@/components/ui";
+import { MobileMenu } from "@/components/mobile-menu";
 
 /** Fails the test with a readable list if axe finds any WCAG 2.1 A/AA problem in the rendered markup. */
 async function expectNoA11yViolations(root: Element = document.body) {
@@ -131,6 +132,25 @@ describe("Shared UI", () => {
     expect(screen.getByText("Meals this month")).toBeTruthy();
     expect(screen.getByText("42")).toBeTruthy();
     await expectNoA11yViolations();
+  });
+});
+
+describe("Mobile menu", () => {
+  it("is a labelled modal dialog that takes focus and closes on Escape", async () => {
+    const onClose = vi.fn();
+    render(
+      <MobileMenu onClose={onClose}>
+        <nav aria-label="Main">
+          <a href="/student/dashboard">Dashboard</a>
+        </nav>
+      </MobileMenu>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Navigation menu" });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Dashboard" }));
+    await expectNoA11yViolations();
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
   });
 });
 

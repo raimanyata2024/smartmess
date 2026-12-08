@@ -13,6 +13,7 @@ import { AutoPhotoField } from "./photo-picker";
 
 /* ───────── menu cell ───────── */
 
+/** Dish picker and chef's-special toggle for one meal in the weekly menu grid. */
 export function MenuCell({
   date,
   slot,
@@ -58,6 +59,7 @@ export function MenuCell({
   );
 }
 
+/** Opens the form to add a new dish with a photo. */
 export function AddDishButton({ photos }: { photos: Photo[] }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -135,6 +137,7 @@ export function AddDishButton({ photos }: { photos: Photo[] }) {
 
 /* ───────── food record ───────── */
 
+/** Inline form to log cooked and leftover kilograms for a meal. */
 export function FoodRecordForm({ date, slots }: { date: string; slots: Slot[] }) {
   const { pending, run } = useAction();
   const [d, setD] = useState(date);

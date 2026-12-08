@@ -10,6 +10,7 @@ import { broadcastAction, expenseAction, resetDemoAction, settingsAction, update
 import type { ComplaintStatus, Expense } from "@/lib/types";
 /* ───────── complaint handling (admin + warden) ───────── */
 
+/** Status, remark and refund controls for one complaint (admin and warden). */
 export function ComplaintActions({
   id,
   status,
@@ -106,6 +107,7 @@ export function GenerateReportButton({ ai }: { ai: boolean }) {
 
 /* ───────── finance ───────── */
 
+/** Inline form to record an expense. */
 export function ExpenseForm({ today }: { today: string }) {
   const { pending, run } = useAction();
   const [cat, setCat] = useState<Expense["category"]>("groceries");
@@ -152,6 +154,7 @@ export function ExpenseForm({ today }: { today: string }) {
 
 /* ───────── settings ───────── */
 
+/** Wraps the mess-settings fields in a form that saves them through the server action. */
 export function SettingsForm({ children }: { children: React.ReactNode }) {
   const [state, action, pending] = useActionState(settingsAction, null);
   useFormToast(state);
@@ -165,6 +168,7 @@ export function SettingsForm({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Form to send a notification to every user. */
 export function BroadcastForm() {
   const { pending, run } = useAction();
   const [title, setTitle] = useState("");
@@ -194,6 +198,7 @@ export function BroadcastForm() {
   );
 }
 
+/** Restores the demo data after a confirmation. */
 export function ResetButton() {
   const { pending, run } = useAction();
   return (

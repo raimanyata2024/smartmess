@@ -26,6 +26,7 @@ export function verifySession(raw: string | undefined, now = Date.now()): User |
   return safeEqual(sig, hmac(`session:${uid}.${exp}:v${u.sessionVersion ?? 0}`)) ? u : null;
 }
 
+/** Sets the signed, httpOnly session cookie for a user. */
 export async function setSession(userId: string) {
   const version = db().users.find((u) => u.id === userId)?.sessionVersion ?? 0;
   (await cookies()).set(COOKIE, signSession(userId, version), {
@@ -37,14 +38,17 @@ export async function setSession(userId: string) {
   });
 }
 
+/** Removes the session cookie. */
 export async function clearSession() {
   (await cookies()).delete(COOKIE);
 }
 
+/** The signed-in user, or null if the cookie is missing, forged or outdated. */
 export async function currentUser(): Promise<User | null> {
   return verifySession((await cookies()).get(COOKIE)?.value);
 }
 
+/** The signed-in user; redirects to sign-in when signed out, or to their own portal when their role isn't allowed. */
 export async function requireUser(roles?: Role[]): Promise<User> {
   const u = await currentUser();
   if (!u) redirect("/login");
@@ -52,6 +56,7 @@ export async function requireUser(roles?: Role[]): Promise<User> {
   return u;
 }
 
+/** Landing page for each role. */
 export function homeFor(role: Role) {
   return role === "student" ? "/student/dashboard" : role === "warden" ? "/warden" : "/admin/dashboard";
 }

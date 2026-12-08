@@ -46,6 +46,7 @@ export function LoginForm() {
             <input
               id="email"
               name="email"
+              autoComplete="username"
               type="email"
               required
               placeholder="you@campus.edu"
@@ -62,6 +63,7 @@ export function LoginForm() {
             <input
               id="password"
               name="password"
+              autoComplete="current-password"
               type="password"
               required
               placeholder="••••••••"

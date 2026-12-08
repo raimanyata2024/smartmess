@@ -4,6 +4,7 @@ import { addDays, dateKey, monthKey, today } from "../time";
 
 /* ───────────────────────── finance + transparency ───────────────────────── */
 
+/** A month's open-books numbers: income by source, expenses by category, net, food wastage and cost per meal. */
 export function finance(month = monthKey(today())) {
   const d = db();
   const inMonth = (iso: string) => monthKey(dateKey(new Date(iso))) === month;
@@ -48,6 +49,7 @@ export function finance(month = monthKey(today())) {
   };
 }
 
+/** Meals served, wallet revenue, food cooked and wasted per day for the last n days. */
 export function dailySeries(days = 14) {
   const d = db();
   const t = today();

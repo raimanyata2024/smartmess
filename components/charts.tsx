@@ -25,6 +25,7 @@ const tip = {
   cursor: { fill: "hsl(var(--muted))", opacity: 0.4 },
 };
 
+/** Single-series bar chart. */
 export function SimpleBar({
   data,
   x,
@@ -60,6 +61,7 @@ export function SimpleBar({
   );
 }
 
+/** Line chart with several series sharing one x-axis. */
 export function MultiLine({
   data,
   x,
@@ -89,6 +91,7 @@ export function MultiLine({
   );
 }
 
+/** Stacked bar chart, e.g. cooked vs wasted food. */
 export function StackedBars({
   data,
   x,
@@ -116,6 +119,7 @@ export function StackedBars({
   );
 }
 
+/** Single-series area chart for a trend over time. */
 export function AreaTrend({
   data,
   x,
@@ -150,6 +154,7 @@ export function AreaTrend({
   );
 }
 
+/** Donut chart with a text summary for screen readers. */
 export function Donut({ data, height = 220 }: { data: { name: string; value: number; color: string }[]; height?: number }) {
   const summary = data.map((d) => `${d.name} ₹${d.value.toLocaleString("en-IN")}`).join(", ");
   return (

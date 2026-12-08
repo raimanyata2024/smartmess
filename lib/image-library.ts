@@ -232,6 +232,7 @@ export const PHOTOS = {
   cookies: U("1544787219-7f47ccb76574", "Tea & biscuits", ["biscuit", "biscuits", "cookie", "cookies", "rusk"]),
 } satisfies Record<string, Photo>;
 
+/** Every bundled dish photo. */
 export const PHOTO_LIBRARY: Photo[] = Object.values(PHOTOS);
 
 function normalise(s: string) {
@@ -257,6 +258,7 @@ export function rankPhotos(name: string, photos: Photo[]): { photo: Photo; score
     .sort((a, b) => b.score - a.score);
 }
 
+/** Best bundled photo for a dish name, or undefined if none of them match. */
 export function matchPhoto(name: string, photos: Photo[]): Photo | undefined {
   return rankPhotos(name, photos)[0]?.photo;
 }

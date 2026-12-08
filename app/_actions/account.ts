@@ -9,6 +9,7 @@ import { must } from "@/lib/utils";
 import { revalidateAll } from "./shared";
 import type { Result } from "./shared";
 
+/** Marks every notification the signed-in user can see as read. */
 export async function markNotificationsReadAction() {
   const u = await requireUser();
   mutate((d) => {
@@ -19,6 +20,7 @@ export async function markNotificationsReadAction() {
   revalidateAll();
 }
 
+/** Saves the signed-in user's name, hostel and room after validating them. */
 export async function updateProfileAction(_: unknown, form: FormData): Promise<Result> {
   const u = await requireUser();
   mutate((d) => {
@@ -36,6 +38,7 @@ export async function updateProfileAction(_: unknown, form: FormData): Promise<R
   return { ok: true, message: "Profile updated." };
 }
 
+/** Changes the password after checking the current one, and signs out every other device. */
 export async function changePasswordAction(_: unknown, form: FormData): Promise<Result> {
   const u = await requireUser();
   const cur = String(form.get("current") || "");

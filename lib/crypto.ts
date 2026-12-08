@@ -14,18 +14,22 @@ function resolveSecret(): string {
   return "smartmess-local-dev-only";
 }
 
+/** Signing key for sessions and passes, from APP_SECRET (random per process if unset). */
 export const APP_SECRET = resolveSecret();
 
+/** Random unique id with an optional prefix, e.g. id("u_"). */
 export function id(prefix = ""): string {
   return prefix + randomBytes(6).toString("hex");
 }
 
+/** scrypt hash with a per-user random salt, stored as salt:hash. */
 export function hashPassword(pw: string): string {
   const salt = randomBytes(16).toString("hex");
   const hash = scryptSync(pw, salt, 32).toString("hex");
   return `${salt}:${hash}`;
 }
 
+/** Checks a password against a stored scrypt hash in constant time. */
 export function verifyPassword(pw: string, stored: string): boolean {
   const [salt, hash] = stored.split(":");
   if (!salt || !hash) return false;
@@ -34,10 +38,12 @@ export function verifyPassword(pw: string, stored: string): boolean {
   return real.length === test.length && timingSafeEqual(real, test);
 }
 
+/** HMAC-SHA256 of the data, base64url-encoded. */
 export function hmac(data: string, key = APP_SECRET): string {
   return createHmac("sha256", key).update(data).digest("base64url");
 }
 
+/** Constant-time string comparison, so signature checks don't leak timing. */
 export function safeEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);
   const bb = Buffer.from(b);

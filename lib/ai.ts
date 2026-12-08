@@ -6,7 +6,9 @@
  */
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 
+/** True when a Gemini API key is configured. */
 export const aiEnabled = () => Boolean(process.env.GEMINI_API_KEY);
+/** The main Gemini model, overridable with GEMINI_MODEL. */
 export const aiModel = () => process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 /** Second model, tried when the main one is overloaded or too slow (peak-hour 503s are common). */
 export const aiBackupModel = () => process.env.GEMINI_BACKUP_MODEL || "gemini-flash-latest";

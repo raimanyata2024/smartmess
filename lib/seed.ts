@@ -39,6 +39,7 @@ function newContext(): SeedCtx {
   };
 }
 
+/** Generates the deterministic demo database (same output every run). */
 export function buildSeed(): DB {
   const c = newContext();
   seedUsers(c);

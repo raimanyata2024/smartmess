@@ -38,6 +38,7 @@ export function eatProbability(userId: string, date: string, slot: Slot, weeks =
   return { p: (ate + 1) / (of + 2), ate, of };
 }
 
+/** Personal tips learned from the student's own history: skip habits, wallet runway, cheaper plan. */
 export function smartSuggestions(u: User, now = new Date()) {
   const d = db();
   const s = d.settings;

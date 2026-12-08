@@ -10,6 +10,7 @@ import type { ComplaintCategory, Slot } from "@/lib/types";
 
 /* ───────── Rate meal ───────── */
 
+/** Opens the star-rating dialog for a meal the student ate. */
 export function RateMealButton({ date, slot, dish }: { date: string; slot: Slot; dish: string }) {
   const [open, setOpen] = useState(false);
   const [stars, setStars] = useState(0);
@@ -61,6 +62,7 @@ const CATS: { v: ComplaintCategory; l: string }[] = [
   { v: "other", l: "Other" },
 ];
 
+/** Opens the dialog to raise a complaint. */
 export function NewComplaintButton({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const [cat, setCat] = useState<ComplaintCategory>("food_quality");
@@ -137,6 +139,7 @@ export function NewComplaintButton({ className }: { className?: string }) {
 
 /* ───────── Mess leave ───────── */
 
+/** Opens the dialog to cancel meals over a date range. */
 export function LeaveButton({ className, rebateNote }: { className?: string; rebateNote: string }) {
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState("");

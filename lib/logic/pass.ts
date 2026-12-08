@@ -25,6 +25,7 @@ export function passToken(u: User, now = Date.now()) {
   return { token: `SM1.${u.id}.${win}.${sigFor(u, win)}`, msLeft, windowMs: w };
 }
 
+/** Checks a pass token's signature and time window; accepts the current and previous window only. */
 export function verifyToken(token: string, now = Date.now()): { ok: true; user: User; age: number } | { ok: false; reason: string } {
   const parts = token.trim().split(".");
   if (parts.length !== 4 || parts[0] !== "SM1") return { ok: false, reason: "Not a SmartMess meal pass." };
@@ -52,6 +53,7 @@ export interface ScanResult {
   note?: string;
 }
 
+/** Validates a pass at the gate and records the meal, charge and audit entry; blocks duplicates. */
 export function performScan(token: string, adminName: string, gate: string, slotOverride?: Slot): ScanResult {
   if (token.trim().startsWith("SMG.")) return scanGuest(token, adminName, gate, slotOverride);
   const v = verifyToken(token);

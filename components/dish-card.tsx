@@ -2,6 +2,7 @@ import { DishArt, Badge } from "./ui";
 import type { Dish, Slot } from "@/lib/types";
 import { cap } from "@/lib/utils";
 
+/** Dish photo, name, nutrition, rating and serving time, with an optional action slot. */
 export function DishCard({
   dish,
   slot,

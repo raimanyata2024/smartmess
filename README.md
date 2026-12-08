@@ -346,7 +346,7 @@ lib/seed.ts            builds the demo database from lib/demo/ (fixed random see
 components/            UI split by area: shell + page search, landing + sections, scanner, meal pass, wallet, student requests, menu/stock/admin widgets
 lib/image-library.ts   tagged photo library + name matcher
 lib/validate.ts        input validation rules used by every server action
-tests/                 128 tests: core logic, input validation, AI features (Gemini mocked), guest meals, server-action workflows, UI components + axe
+tests/                 129 tests: core logic, input validation, AI features (Gemini mocked), guest meals, server-action workflows, UI components + axe
 .github/workflows/ci.yml   format → lint → typecheck → test → build on every push
 ```
 
@@ -368,7 +368,7 @@ npm run seed                  # clear local data; it re-seeds on next start
 
 ## 10. Testing
 
-`npm test` runs 128 Vitest tests against a throwaway data store with the clock fixed at lunchtime. `npm run test:coverage` (run in CI) enforces at least 85% line and 80% branch coverage on `lib/`; it is currently 88% lines, 88% branches, 86% functions.
+`npm test` runs 129 Vitest tests against a throwaway data store with the clock fixed at lunchtime. `npm run test:coverage` (run in CI) enforces at least 85% line and 80% branch coverage on `lib/`; it is currently 88% lines, 88% branches, 86% functions.
 
 - QR: live token accepted; previous window accepted, older rejected; tampered, forged, malformed tokens rejected; pass reset invalidates old codes.
 - Scanning: correct charge linked to the scan, duplicate blocked, plan covers meal, insufficient balance and cancelled meals rejected, no scans outside meal hours.
@@ -388,10 +388,10 @@ npm run seed                  # clear local data; it re-seeds on next start
  ✓ tests/features.test.ts (20 tests)
  ✓ tests/actions.test.ts (16 tests)
  ✓ tests/core.test.ts (35 tests)
- ✓ tests/components.test.tsx (13 tests)
+ ✓ tests/components.test.tsx (14 tests)
  ✓ tests/must.test.ts (2 tests)
  Test Files  6 passed (6)
-      Tests  128 passed (128)
+      Tests  129 passed (129)
 Coverage (lib/): Statements 87.67% · Branches 87.57% · Functions 85.92% · Lines 87.67%
 ```
 
@@ -412,12 +412,14 @@ Every push runs a Prettier format check, lint, type-check, tests with coverage t
 ## 12. Accessibility
 
 - Every form field has a linked label; icon-only buttons have names; option groups use `role="group"` with `aria-pressed`.
+- The mobile navigation menu is a modal dialog too: the menu button reports `aria-expanded`, focus moves into the menu, Esc closes it and focus returns to the button.
+- Sign-in and sign-up fields carry `autocomplete` hints (WCAG 1.3.5) so password managers and autofill work.
 - Dialogs are real dialogs (`role="dialog"`, `aria-modal`, labelled by their title), move focus inside on open, return it on close and close with Esc.
 - "Skip to content" link, one `h1` per page, `main` landmark, `lang="en"`, visible focus outlines.
 - Light theme uses darker accent shades so text meets WCAG AA contrast; the dark theme is the default.
 - Animations are switched off for users who prefer reduced motion; the layout is responsive from phone to desktop.
 - Scrollable tables are keyboard-focusable regions; charts carry a text summary for screen readers; table header cells are never empty.
-- **Audited with axe-core** (WCAG 2.1 A/AA + best practices) on all 31 pages as student, admin and warden, in light and dark themes: **0 violations**. Lighthouse on the home page: Accessibility 100. Component tests run axe on every render, so regressions fail CI.
+- **Audited with axe-core** (WCAG 2.1 and 2.2 A/AA + best practices) on all 31 pages as student, admin and warden, in light and dark themes: **0 violations**. Lighthouse on the home page: Accessibility 100. Component tests run axe on every render, so regressions fail CI.
 
 ## 13. Assumptions and limitations
 

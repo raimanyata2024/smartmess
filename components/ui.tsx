@@ -2,10 +2,12 @@ import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { DishPhoto } from "./dish-photo";
 
+/** Bordered surface for grouping content. */
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cn("card", className)}>{children}</div>;
 }
 
+/** Card title (an h2), optional subtitle and right-hand action. */
 export function CardHeader({ title, subtitle, right }: { title: ReactNode; subtitle?: ReactNode; right?: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
@@ -28,6 +30,7 @@ const tones = {
 };
 export type Tone = keyof typeof tones;
 
+/** Small coloured label for status, priority or category. */
 export function Badge({ tone = "slate", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
     <span
@@ -42,6 +45,7 @@ export function Badge({ tone = "slate", children, className }: { tone?: Tone; ch
   );
 }
 
+/** Page title (the page's h1) with eyebrow, subtitle and actions. */
 export function PageHeader({
   eyebrow,
   title,
@@ -65,6 +69,7 @@ export function PageHeader({
   );
 }
 
+/** Headline number with a label, icon and optional detail. */
 export function StatCard({
   label,
   value,
@@ -93,6 +98,7 @@ export function StatCard({
   );
 }
 
+/** Horizontal progress bar. */
 export function Progress({ value, tone = "amber" }: { value: number; tone?: "amber" | "green" | "red" }) {
   const c = tone === "green" ? "bg-emerald-500" : tone === "red" ? "bg-rose-500" : "bg-amber-400";
   return (
@@ -102,10 +108,12 @@ export function Progress({ value, tone = "amber" }: { value: number; tone?: "amb
   );
 }
 
+/** Placeholder shown when a list has nothing in it. */
 export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{children}</div>;
 }
 
+/** Button class names shared across the app. */
 export const btn = {
   primary:
     "inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-50",
@@ -119,6 +127,7 @@ export const btn = {
   sm: "!px-3 !py-1.5 !text-xs",
 };
 
+/** Dish photo with an emoji fallback when there is no image. */
 export function DishArt({
   emoji,
   veg,

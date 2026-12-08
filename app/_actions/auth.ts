@@ -11,6 +11,7 @@ import { checkRegistration } from "@/lib/validate";
 import { clientIp } from "./shared";
 import type { Result } from "./shared";
 
+/** Signs a user in with email and password, rate-limited per account and per IP. */
 export async function loginAction(_: unknown, form: FormData): Promise<Result> {
   const email = String(form.get("email") || "")
     .trim()
@@ -39,6 +40,7 @@ const DEMO: Record<string, string> = {
   warden: "u_warden",
 };
 
+/** Signs in as one of the demo accounts so judges can try each role. */
 export async function demoLoginAction(kind: string) {
   const uid = DEMO[kind];
   const u = db().users.find((x) => x.id === uid);
@@ -47,6 +49,7 @@ export async function demoLoginAction(kind: string) {
   redirect(homeFor(u.role));
 }
 
+/** Creates a student account after validating the form, then signs the student in. */
 export async function registerAction(_: unknown, form: FormData): Promise<Result> {
   const name = String(form.get("name") || "").trim();
   const email = String(form.get("email") || "")
@@ -95,6 +98,7 @@ export async function registerAction(_: unknown, form: FormData): Promise<Result
   redirect("/student/dashboard");
 }
 
+/** Clears the session cookie and returns to the home page. */
 export async function logoutAction() {
   await clearSession();
   redirect("/login");

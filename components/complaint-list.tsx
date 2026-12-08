@@ -3,8 +3,11 @@ import type { Complaint, TriageTrail } from "@/lib/types";
 import { prettyDateTime, hoursSince } from "@/lib/time";
 import type { ReactNode } from "react";
 
+/** Badge colour for each complaint priority. */
 export const PRIORITY_TONE = { critical: "red", high: "amber", normal: "blue", low: "slate" } as const;
+/** Badge colour for each complaint status. */
 export const STATUS_TONE = { open: "blue", in_progress: "amber", resolved: "green", escalated: "red" } as const;
+/** Human-readable label for each complaint category. */
 export const CAT_LABEL: Record<string, string> = {
   food_quality: "Food quality",
   hygiene: "Hygiene",
@@ -16,6 +19,7 @@ export const CAT_LABEL: Record<string, string> = {
 
 type Props = { names?: Record<string, string>; action?: (c: Complaint) => ReactNode; escalationHours: number };
 
+/** List of complaints with status, priority, SLA timer, triage trail and staff actions. */
 export function ComplaintList({ items, ...rest }: Props & { items: Complaint[] }) {
   if (!items.length) return <Empty>No complaints here. 🎉</Empty>;
   return (

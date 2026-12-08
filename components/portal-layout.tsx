@@ -12,6 +12,7 @@ const SUBTITLE: Record<Role, (u: Awaited<ReturnType<typeof requireUser>>) => str
   warden: () => "Hostel Warden",
 };
 
+/** Wraps a portal page: signs-in check for the role, due automations, unread count and the shell. */
 export async function PortalLayout({ role, children }: { role: Role; children: ReactNode }) {
   const u = await requireUser([role]);
   runAutomations();

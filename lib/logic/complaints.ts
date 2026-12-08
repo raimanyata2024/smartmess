@@ -8,6 +8,7 @@ import { must } from "../utils";
 
 /* ───────────────────────── ⭐ why was I charged / disputes ───────────────────────── */
 
+/** Opens a billing dispute on one of the student's own meal charges (one per charge). */
 export function raiseDispute(userId: string, txnId: string, reason: string) {
   return mutate((d) => {
     const t = d.txns.find((x) => x.id === txnId && x.userId === userId);
@@ -50,6 +51,7 @@ export function raiseDispute(userId: string, txnId: string, reason: string) {
   });
 }
 
+/** Next complaint code after the highest one so far, e.g. C-142. */
 export function nextComplaintCode(d: DB) {
   const max = d.complaints.reduce((m, c) => Math.max(m, Number(c.code.split("-")[1]) || 0), 100);
   return `C-${max + 1}`;

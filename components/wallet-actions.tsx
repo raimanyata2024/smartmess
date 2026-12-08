@@ -9,6 +9,7 @@ import { buyPlanAction, disputeAction, switchToPaygAction, topUpAction } from "@
 
 /* ───────── Wallet top-up ───────── */
 
+/** Opens the wallet top-up dialog. */
 export function TopUpButton({ className, label = "Top Up Wallet" }: { className?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(500);
@@ -81,6 +82,7 @@ export function TopUpButton({ className, label = "Top Up Wallet" }: { className?
   );
 }
 
+/** Buy the monthly plan or switch back to paying per meal. */
 export function PlanButtons({ plan, price }: { plan: string; price: number }) {
   const { pending, run } = useAction();
   const [open, setOpen] = useState(false);
@@ -126,6 +128,7 @@ export function PlanButtons({ plan, price }: { plan: string; price: number }) {
 
 /* ───────── ⭐ Why was I charged? ───────── */
 
+/** Explains one wallet deduction (scan time, gate, meal, dish) and lets the student dispute it. */
 export function WhyCharged({
   txnId,
   note,

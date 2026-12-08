@@ -25,11 +25,13 @@ import { revalidateAll } from "./shared";
 import type { Result } from "./shared";
 import { must } from "@/lib/utils";
 
+/** Student: returns a freshly signed pass token and how long it stays valid. */
 export async function getPassTokenAction() {
   const u = await requireUser(["student"]);
   return passToken(u);
 }
 
+/** Student: marks a meal as Eat or Skip before its cutoff; Skip on a monthly plan credits a rebate. */
 export async function setMealAction(date: string, slot: Slot, eating: boolean): Promise<Result> {
   const u = await requireUser(["student"]);
   const invalid = checkMealChoice(date, slot);
@@ -39,6 +41,7 @@ export async function setMealAction(date: string, slot: Slot, eating: boolean): 
   return r;
 }
 
+/** Student: cancels every meal in a date range (mess leave) and reports the rebate total. */
 export async function leaveAction(from: string, to: string): Promise<Result> {
   const u = await requireUser(["student"]);
   const invalid = checkLeave(from, to);
@@ -67,6 +70,7 @@ export async function leaveAction(from: string, to: string): Promise<Result> {
   return { ok: true, message: `Leave applied: ${count} meals cancelled${total ? `, ₹${total} credited` : ""}.` };
 }
 
+/** Student: adds money to the wallet (simulated payment). */
 export async function topUpAction(amount: number, method: string): Promise<Result> {
   const u = await requireUser(["student"]);
   const invalid = checkTopUp(amount) ?? (["UPI", "Card", "NetBanking"].includes(method) ? null : "Pick a payment method.");
@@ -93,6 +97,7 @@ export async function topUpAction(amount: number, method: string): Promise<Resul
   return { ok: true, message: `₹${amount} added to your wallet.` };
 }
 
+/** Student: buys the monthly all-meals plan from the wallet. */
 export async function buyPlanAction(method: string): Promise<Result> {
   const u = await requireUser(["student"]);
   const t = today();
@@ -122,6 +127,7 @@ export async function buyPlanAction(method: string): Promise<Result> {
   return { ok: true, message: `Monthly plan active until ${monthEnd}.` };
 }
 
+/** Student: switches back to paying per meal. */
 export async function switchToPaygAction(): Promise<Result> {
   const u = await requireUser(["student"]);
   mutate((d) => {
@@ -137,6 +143,7 @@ export async function switchToPaygAction(): Promise<Result> {
   return { ok: true, message: "Switched to pay-per-meal. Meals will be charged from your wallet." };
 }
 
+/** Student: rates a meal they ate (1–5 stars, optional comment). */
 export async function rateMealAction(date: string, slot: Slot, stars: number, comment: string): Promise<Result> {
   const u = await requireUser(["student"]);
   const invalid = checkMealChoice(date, slot) ?? checkRating(stars, String(comment ?? ""));
@@ -166,6 +173,7 @@ export async function rateMealAction(date: string, slot: Slot, stars: number, co
   return { ok: true, message: "Thanks! Your rating goes straight to the kitchen." };
 }
 
+/** Student: raises a complaint; it is triaged by priority and escalated if unresolved in 48 h. */
 export async function complaintAction(category: ComplaintCategory, title: string, body: string): Promise<Result> {
   const u = await requireUser(["student"]);
   const invalid = checkComplaint(category, String(title ?? ""), String(body ?? ""));
@@ -208,6 +216,7 @@ export async function complaintAction(category: ComplaintCategory, title: string
   };
 }
 
+/** Student: books a prepaid guest meal and gets a one-time guest QR. */
 export async function bookGuestAction(guestName: string, date: string, slot: Slot): Promise<Result> {
   const u = await requireUser(["student"]);
   const invalid = checkGuest(String(guestName ?? ""), date, slot, today());
@@ -217,6 +226,7 @@ export async function bookGuestAction(guestName: string, date: string, slot: Slo
   return r;
 }
 
+/** Student: cancels a guest booking before the cutoff and refunds it once. */
 export async function cancelGuestAction(passId: string): Promise<Result> {
   const u = await requireUser(["student"]);
   const r = cancelGuest(u, String(passId ?? ""));
@@ -224,6 +234,7 @@ export async function cancelGuestAction(passId: string): Promise<Result> {
   return r;
 }
 
+/** Student: disputes a meal charge; staff can uphold it and refund the wallet. */
 export async function disputeAction(txnId: string, reason: string): Promise<Result> {
   const u = await requireUser(["student"]);
   const r = raiseDispute(u.id, txnId, reason);

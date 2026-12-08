@@ -10,6 +10,7 @@ function useToast(state: { ok: boolean; message: string } | null) {
   }, [state]);
 }
 
+/** Form to edit name, hostel and room. */
 export function ProfileForm({
   name,
   phone,
@@ -73,6 +74,7 @@ export function ProfileForm({
   );
 }
 
+/** Form to change the password. */
 export function PasswordForm() {
   const [state, action, pending] = useActionState(changePasswordAction, null);
   useToast(state);

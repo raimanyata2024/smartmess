@@ -63,6 +63,7 @@ export function PhotoGrid({
   );
 }
 
+/** Uploads a dish photo (JPEG, PNG or WebP) with a live preview. */
 export function UploadPhotoForm({ dishId, defaultLabel, onDone }: { dishId?: string; defaultLabel?: string; onDone?: () => void }) {
   const { pending, run } = useAction();
   const ref = useRef<HTMLFormElement>(null);

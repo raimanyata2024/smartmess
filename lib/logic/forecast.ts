@@ -9,6 +9,7 @@ import { must } from "../utils";
 
 /* ───────────────────────── headcount + forecast ───────────────────────── */
 
+/** Registered students, cancellations, guests and the planned count for one meal. */
 export function plannedHeadcount(date: string, slot: Slot) {
   const d = db();
   const students = d.users.filter((u) => u.role === "student").length;
@@ -17,6 +18,7 @@ export function plannedHeadcount(date: string, slot: Slot) {
   return { students, optedOut: out, guests, planned: students - out + guests };
 }
 
+/** How many passes were scanned for one meal. */
 export function servedCount(date: string, slot: Slot) {
   return scanIndex().servedBy.get(`${date}|${slot}`) ?? 0;
 }
@@ -63,6 +65,7 @@ export function shoppingList(date: string) {
 
 /* ───────────────────────── ⭐ best time to go ───────────────────────── */
 
+/** Arrivals per time bucket over past weeks, the quietest and busiest windows, and the live count ('best time to go'). */
 export function crowdProfile(slot: Slot, days = 28, bucket = 10) {
   const d = db();
   const { start, end } = slotTimes(slot);
@@ -102,6 +105,7 @@ export function crowdProfile(slot: Slot, days = 28, bucket = 10) {
   };
 }
 
+/** Quiet / Moderate / Busy label and colour for a crowd count. */
 export function crowdLevel(v: number, max: number): { label: string; tone: "green" | "amber" | "red" } {
   const r = v / (max || 1);
   if (r < 0.4) return { label: "Quiet", tone: "green" };
