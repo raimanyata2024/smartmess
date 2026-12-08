@@ -73,7 +73,7 @@ export default async function AdminDashboard() {
           </table>
         </Card>
         <Card>
-          <CardHeader title="AI insights" right={<Link href="/admin/insights" className="text-xs font-bold text-amber-500">All →</Link>} />
+          <CardHeader title="Smart insights" right={<Link href="/admin/insights" className="text-xs font-bold text-amber-500">All →</Link>} />
           <div className="space-y-3 px-5 pb-5">
             {tips.map((i) => (
               <div key={i.title} className="rounded-xl border p-3">

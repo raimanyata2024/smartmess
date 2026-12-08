@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { allPhotos, avgRating } from "@/lib/logic";
 import { DishPhotoButton, UploadPhotoForm } from "@/components/photo-picker";
+import { DishPhoto } from "@/components/dish-photo";
 import { addDays, prettyDate, today } from "@/lib/time";
 import { Card, CardHeader, PageHeader, Badge } from "@/components/ui";
 import { AddDishButton, MenuCell } from "@/components/admin";
@@ -39,7 +40,7 @@ export default async function Menus() {
         <div className="grid gap-3 p-5 pt-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {d.dishes.map((x) => (
             <div key={x.id} className="flex items-center gap-3 rounded-xl border p-3">
-              {x.image ? <img src={x.image} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover object-[center_30%]" /> : <span className="text-3xl">{x.emoji}</span>}
+              {x.image ? <DishPhoto src={x.image} alt="" size={48} className="h-12 w-12 shrink-0 rounded-lg object-cover object-[center_30%]" /> : <span className="text-3xl">{x.emoji}</span>}
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold">{x.name}</p>
                 <p className="text-[11px] text-muted-foreground">{x.veg ? "Veg" : "Non-veg"} • {x.kcal} kcal • ★ {avgRating(x.id)}</p>
@@ -55,7 +56,7 @@ export default async function Menus() {
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-7">
             {photos.map((p) => (
               <figure key={p.url} className="relative overflow-hidden rounded-xl border" title={p.tags.join(", ")}>
-                <img src={p.url} alt={p.label} className="aspect-square w-full object-cover object-[center_30%]" />
+                <div className="relative aspect-square w-full"><DishPhoto src={p.url} alt={p.label} sizes="140px" className="object-cover object-[center_30%]" /></div>
                 <figcaption className="truncate px-1.5 py-1 text-[10px] font-semibold">{p.label}</figcaption>
                 {p.source === "upload" && <span className="absolute left-1 top-1 rounded bg-emerald-500 px-1 text-[9px] font-black text-white">YOURS</span>}
               </figure>

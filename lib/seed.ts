@@ -249,7 +249,7 @@ export function buildSeed(): DB {
         m = Math.max(start, Math.min(end - 3, m));
         if (d === 0 && m > nowMin) continue;
         const price = settings.mealPrices[slot];
-        let mode: Scan["mode"] = s.plan === "monthly" ? "plan" : "wallet";
+        const mode: Scan["mode"] = s.plan === "monthly" ? "plan" : "wallet";
         if (mode === "wallet" && bal[s.id] < price) {
           const amt = pick([500, 1000]);
           bal[s.id] += amt;

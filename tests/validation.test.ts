@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkBroadcast, checkComplaint, checkExpense, checkFoodRecord, checkLeave, checkMealChoice,
+  checkBroadcast, checkComplaint, checkComplaintUpdate, checkExpense, checkStockMove, checkFoodRecord, checkLeave, checkMealChoice,
   checkRating, checkRegistration, checkTopUp, isDateKey, parseSettings,
 } from "@/lib/validate";
 import { DEFAULT_SETTINGS } from "@/lib/seed";
@@ -114,5 +114,22 @@ describe("mess settings", () => {
     const r = parseSettings(form(patch), DEFAULT_SETTINGS);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.message).toMatch(msg);
+  });
+});
+
+describe("admin inputs", () => {
+  it("complaint updates need a known status and a short remark", () => {
+    expect(checkComplaintUpdate("resolved", "Refunded")).toBe(ok);
+    expect(checkComplaintUpdate("deleted", "")).toMatch(/status/i);
+    expect(checkComplaintUpdate("open", "x".repeat(1001))).toMatch(/1000/);
+  });
+  it("stock moves need a reason and a real, sane quantity", () => {
+    expect(checkStockMove(25, "purchase", "Weekly order")).toBe(ok);
+    expect(checkStockMove(-3, "adjust", "Recount")).toBe(ok);
+    expect(checkStockMove(-3, "purchase", "")).toMatch(/positive/);
+    expect(checkStockMove(0, "purchase", "")).toMatch(/quantity/);
+    expect(checkStockMove(NaN, "wasted", "")).toMatch(/quantity/);
+    expect(checkStockMove(1e9, "purchase", "")).toMatch(/quantity/);
+    expect(checkStockMove(5, "stolen", "")).toMatch(/reason/);
   });
 });

@@ -3,4 +3,4 @@ import fs from "fs";
 import path from "path";
 const file = path.join(process.env.DATA_DIR || path.join(process.cwd(), "data"), "db.json");
 if (fs.existsSync(file)) fs.rmSync(file);
-console.log("Demo data cleared — restart `npm run dev` to re-seed.");
+console.warn("Demo data cleared — restart `npm run dev` to re-seed.");

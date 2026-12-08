@@ -88,7 +88,11 @@ export function MovingQR({ name, rollNo, hostel, room, plan, wallet, todayStatus
       </div>
       <div className="p-5">
         <div className="relative mx-auto aspect-square w-full max-w-[260px] rounded-2xl bg-white p-3">
-          {img ? <img src={img} alt="Rotating meal pass QR code" className="h-full w-full" /> : <div className="h-full w-full animate-pulse rounded-xl bg-slate-200" />}
+          {img ? (
+            // generated in the browser as a data: URL every 30 s, so next/image has nothing to optimise
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={img} alt="Rotating meal pass QR code" className="h-full w-full" />
+          ) : <div className="h-full w-full animate-pulse rounded-xl bg-slate-200" />}
           {/* animated scan line makes a live pass easy to tell apart from a screenshot */}
           <div className="pointer-events-none absolute inset-x-3 top-3 h-0.5 animate-[scan_2s_ease-in-out_infinite] bg-emerald-500/80 shadow-[0_0_12px_2px_rgba(16,185,129,0.6)]" />
         </div>

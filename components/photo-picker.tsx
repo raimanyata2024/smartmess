@@ -6,6 +6,7 @@ import { Modal, useAction } from "./client-ui";
 import { btn } from "./ui";
 import { cn } from "@/lib/utils";
 import { rankPhotos, type Photo } from "@/lib/image-library";
+import { DishPhoto } from "./dish-photo";
 import { setDishImageAction, uploadPhotoAction } from "@/app/actions";
 
 /** Grid of library photos; `suggested` ones (matched by name) are listed first and marked. */
@@ -32,8 +33,7 @@ export function PhotoGrid({ photos, selected, onSelect, matchName }: { photos: P
             title={p.label}
             className={cn("group relative aspect-square overflow-hidden rounded-xl border-2", selected === p.url ? "border-amber-400" : "border-transparent hover:border-slate-500")}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={p.label} className="h-full w-full object-cover object-[center_30%]" />
+            <DishPhoto src={p.url} alt={p.label} sizes="140px" className="object-cover object-[center_30%]" />
             <span className="absolute inset-x-0 bottom-0 truncate bg-slate-950/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">{p.label}</span>
             {suggested && <span className="absolute right-1 top-1 rounded bg-amber-400 px-1 text-[9px] font-black text-slate-950">MATCH</span>}
             {p.source === "upload" && <span className="absolute left-1 top-1 rounded bg-emerald-500 px-1 text-[9px] font-black text-white">YOURS</span>}
@@ -62,13 +62,14 @@ export function UploadPhotoForm({ dishId, defaultLabel, onDone }: { dishId?: str
       {dishId && <input type="hidden" name="dishId" value={dishId} />}
       <div className="flex items-center gap-3">
         {preview && (
+          // a local blob: preview of the file being uploaded, so there is nothing to optimise
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="" className="h-14 w-14 rounded-lg object-cover" />
+          <img src={preview} alt="Preview of the selected photo" className="h-14 w-14 rounded-lg object-cover" />
         )}
         <input name="file" type="file" accept="image/jpeg,image/png,image/webp" required className="text-xs" onChange={(e) => { const f = e.target.files?.[0]; setPreview(f ? URL.createObjectURL(f) : ""); }} />
       </div>
       <input name="label" defaultValue={defaultLabel} placeholder="What's in the photo? e.g. Rava Kesari" className="input" />
-      <p className="text-[11px] text-muted-foreground">JPG/PNG/WebP up to 3 MB. It's saved to the library, so future dishes with a similar name pick it automatically.</p>
+      <p className="text-[11px] text-muted-foreground">JPG/PNG/WebP up to 3 MB. It&apos;s saved to the library, so future dishes with a similar name pick it automatically.</p>
       <button disabled={pending} className={cn(btn.dark, btn.sm)}>{pending ? "Uploading…" : "Upload"}</button>
     </form>
   );
@@ -106,8 +107,7 @@ export function AutoPhotoField({ name, photos }: { name: string; photos: Photo[]
       <input id="f-image" type="hidden" name="image" value={picked} />
       <div className="flex items-center gap-3 rounded-xl border p-2">
         {shown ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={shown.url} alt="" className="h-16 w-16 rounded-lg object-cover object-[center_30%]" />
+          <DishPhoto src={shown.url} alt="" size={64} className="h-16 w-16 rounded-lg object-cover object-[center_30%]" />
         ) : (
           <div className="grid h-16 w-16 place-items-center rounded-lg bg-muted text-2xl">🍽️</div>
         )}

@@ -18,6 +18,8 @@ export interface User {
   wallet: number;
   /** per-student secret mixed into the rotating QR so a leaked token for one student can't be forged for another */
   qrSecret: string;
+  /** bumped on password change so every older session cookie stops working */
+  sessionVersion?: number;
   diet: "veg" | "nonveg";
   createdAt: string;
 }

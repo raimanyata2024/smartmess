@@ -14,7 +14,7 @@ export default async function Insights() {
   const fc = forecast(tmr);
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Explainable AI" title="Insights & Demand Prediction" subtitle="Rule-based recommendations you can verify — every number links back to raw scans, ratings, stock and wastage logs." />
+      <PageHeader eyebrow="Explainable analytics" title="Smart Insights & Demand Prediction" subtitle="Forecasts and recommendations computed from scans, ratings, stock and wastage logs. Each one states the rule or model behind it, so a manager can check it." />
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((i) => (
           <Card key={i.title} className={cn("border-l-4 p-5", i.tone === "red" ? "border-l-rose-500" : i.tone === "amber" ? "border-l-amber-400" : "border-l-emerald-500")}>

@@ -74,6 +74,23 @@ export function checkExpense(category: unknown, amount: unknown, note: string, d
   return null;
 }
 
+export const COMPLAINT_STATUSES = ["open", "in_progress", "resolved", "escalated"] as const;
+export const STOCK_REASONS = ["purchase", "consumed", "wasted", "adjust"] as const;
+
+export function checkComplaintUpdate(status: unknown, remark: string): string | null {
+  if (!(COMPLAINT_STATUSES as readonly unknown[]).includes(status)) return "Pick a valid status.";
+  if (remark.length > 1000) return "Keep the remark under 1000 characters.";
+  return null;
+}
+
+export function checkStockMove(delta: unknown, reason: unknown, note: string): string | null {
+  if (!(STOCK_REASONS as readonly unknown[]).includes(reason)) return "Pick a reason.";
+  if (!finite(delta) || delta === 0 || Math.abs(delta) > 100000) return "Enter a quantity.";
+  if (reason !== "adjust" && delta < 0) return "Use a positive quantity (pick Adjust to reduce stock by hand).";
+  if (note.length > 200) return "Keep the note under 200 characters.";
+  return null;
+}
+
 export function checkBroadcast(title: string, body: string): string | null {
   if (!title.trim() || title.length > 120) return "Title required (up to 120 characters).";
   if (body.length > 1000) return "Message up to 1000 characters.";

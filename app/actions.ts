@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { rateLimit, resetRateLimit } from "@/lib/rate-limit";
 import { redirect } from "next/navigation";
 import { db, mutate, resetDb } from "@/lib/db";
 import { clearSession, currentUser, homeFor, requireUser, setSession } from "@/lib/auth";
@@ -16,19 +18,33 @@ import fs from "fs";
 import path from "path";
 import type { ComplaintCategory, ComplaintStatus, Expense, Slot } from "@/lib/types";
 import { SLOTS } from "@/lib/types";
-import { checkBroadcast, checkComplaint, checkExpense, checkFoodRecord, checkLeave, checkMealChoice, checkRating, checkRegistration, checkTopUp, parseSettings } from "@/lib/validate";
+import { checkBroadcast, checkComplaint, checkComplaintUpdate, checkStockMove, checkExpense, checkFoodRecord, checkLeave, checkMealChoice, checkRating, checkRegistration, checkTopUp, parseSettings } from "@/lib/validate";
 
 type Result = { ok: boolean; message: string };
 
 const revalidateAll = () => revalidatePath("/", "layout");
 
+async function clientIp(): Promise<string> {
+  const h = await headers();
+  return (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "local").split(",")[0].trim();
+}
+
 /* ───────── auth ───────── */
 
 export async function loginAction(_: unknown, form: FormData): Promise<Result> {
-  const email = String(form.get("email") || "").trim().toLowerCase();
-  const password = String(form.get("password") || "");
+  const email = String(form.get("email") || "").trim().toLowerCase().slice(0, 120);
+  const password = String(form.get("password") || "").slice(0, 128);
+  // 5 attempts per email and 20 per IP every 10 minutes stops password guessing
+  const ip = await clientIp();
+  const byEmail = rateLimit(`login:${email}`, 5, 10 * 60_000);
+  const byIp = rateLimit(`login-ip:${ip}`, 20, 10 * 60_000);
+  if (!byEmail.ok || !byIp.ok) {
+    const wait = Math.max(byEmail.ok ? 0 : byEmail.retryAfterSec, byIp.ok ? 0 : byIp.retryAfterSec);
+    return { ok: false, message: `Too many attempts. Try again in ${Math.ceil(wait / 60)} min.` };
+  }
   const u = db().users.find((x) => x.email === email);
   if (!u || !verifyPassword(password, u.passwordHash)) return { ok: false, message: "Invalid email or password." };
+  resetRateLimit(`login:${email}`);
   await setSession(u.id);
   redirect(homeFor(u.role));
 }
@@ -58,6 +74,7 @@ export async function registerAction(_: unknown, form: FormData): Promise<Result
   const plan = form.get("plan") === "monthly" ? "monthly" : "payg";
   const invalid = checkRegistration({ name, email, password, rollNo });
   if (invalid) return { ok: false, message: invalid };
+  if (!rateLimit(`register:${await clientIp()}`, 5, 60 * 60_000).ok) return { ok: false, message: "Too many sign-ups from this network. Try again later." };
   if (db().users.some((u) => u.email === email)) return { ok: false, message: "An account with this email already exists." };
   if (db().users.some((u) => u.rollNo === rollNo)) return { ok: false, message: "This roll number is already registered." };
   const uid = id("u_");
@@ -179,6 +196,7 @@ export async function complaintAction(category: ComplaintCategory, title: string
   const u = await requireUser(["student"]);
   const invalid = checkComplaint(category, String(title ?? ""), String(body ?? ""));
   if (invalid) return { ok: false, message: invalid };
+  if (!rateLimit(`complaint:${u.id}`, 5, 60 * 60_000).ok) return { ok: false, message: "You've raised 5 complaints in the last hour. Please wait before adding more." };
   let code = "";
   mutate((d) => {
     code = nextComplaintCode(d);
@@ -227,11 +245,15 @@ export async function changePasswordAction(_: unknown, form: FormData): Promise<
   const cur = String(form.get("current") || "");
   const next = String(form.get("next") || "");
   if (!verifyPassword(cur, u.passwordHash)) return { ok: false, message: "Current password is wrong." };
-  if (next.length < 6) return { ok: false, message: "New password must be at least 6 characters." };
+  if (next.length < 6 || next.length > 128) return { ok: false, message: "New password must be 6–128 characters." };
   mutate((d) => {
-    d.users.find((x) => x.id === u.id)!.passwordHash = hashPassword(next);
+    const me = d.users.find((x) => x.id === u.id)!;
+    me.passwordHash = hashPassword(next);
+    me.sessionVersion = (me.sessionVersion ?? 0) + 1; // signs out every other device
+    audit(d, me.name, "auth.password_change", "Password changed; other sessions signed out");
   });
-  return { ok: true, message: "Password changed." };
+  await setSession(u.id); // keep this device signed in with the new version
+  return { ok: true, message: "Password changed. Other devices have been signed out." };
 }
 
 /** Regenerates the student's QR secret: any pass shown on another device stops working instantly. */
@@ -255,6 +277,8 @@ export async function scanAction(token: string, gate: string, slot?: Slot) {
 
 export async function updateComplaintAction(complaintId: string, status: ComplaintStatus, remark: string, refund: boolean): Promise<Result> {
   const u = await requireUser(["admin", "warden"]);
+  const invalid = checkComplaintUpdate(status, String(remark ?? ""));
+  if (invalid) return { ok: false, message: invalid };
   const r = mutate((d) => {
     const c = d.complaints.find((x) => x.id === complaintId);
     if (!c) return { ok: false, message: "Complaint not found." };
@@ -285,12 +309,14 @@ export async function updateComplaintAction(complaintId: string, status: Complai
 
 export async function setMenuAction(date: string, slot: Slot, dishId: string, special: boolean): Promise<Result> {
   const u = await requireUser(["admin"]);
+  const invalid = checkMealChoice(date, slot) ?? (db().dishes.some((x) => x.id === dishId) ? null : "Unknown dish.");
+  if (invalid) return { ok: false, message: invalid };
   mutate((d) => {
     const m = d.menu.find((x) => x.date === date && x.slot === slot);
     if (m) {
       m.dishId = dishId;
-      m.special = special;
-    } else d.menu.push({ id: id("m_"), date, slot, dishId, special });
+      m.special = special === true;
+    } else d.menu.push({ id: id("m_"), date, slot, dishId, special: special === true });
     const dish = d.dishes.find((x) => x.id === dishId)!;
     notify(d, "all", "Menu updated", `${slot[0].toUpperCase() + slot.slice(1)} on ${date}: ${dish.name}`, "menu");
     audit(d, u.name, "menu.update", `${date} ${slot} → ${dish.name}`);
@@ -379,7 +405,8 @@ export async function foodRecordAction(date: string, slot: Slot, preparedKg: num
 
 export async function stockAction(itemId: string, delta: number, reason: "purchase" | "consumed" | "wasted" | "adjust", note: string): Promise<Result> {
   const u = await requireUser(["admin"]);
-  if (!delta) return { ok: false, message: "Enter a quantity." };
+  const invalid = checkStockMove(delta, reason, String(note ?? ""));
+  if (invalid) return { ok: false, message: invalid };
   const r = mutate((d) => {
     const it = d.inventory.find((x) => x.id === itemId);
     if (!it) return { ok: false, message: "Item not found." };

@@ -8,7 +8,8 @@ export const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/smar
 const FILE = path.join(DATA_DIR, "db.json");
 const VERSION = 5;
 
-const g = globalThis as unknown as { __smartmessDb?: DB };
+const g = globalThis as unknown as { __smartmessDb?: DB; __smartmessRev?: number; __smartmessMemo?: Map<string, { rev: number; value: unknown }>; __smartmessAutoAt?: number };
+const bump = () => { g.__smartmessRev = (g.__smartmessRev ?? 0) + 1; };
 
 function load(): DB {
   if (g.__smartmessDb) return g.__smartmessDb;
@@ -65,11 +66,28 @@ export function db(): DB {
 export function mutate<T>(fn: (db: DB) => T): T {
   const d = load();
   const out = fn(d);
+  bump();
   persist(d);
   return out;
 }
 
+/**
+ * Caches a value derived from the store (e.g. a lookup index) until the next mutation,
+ * so hot paths do O(1) lookups instead of scanning every record on each request.
+ */
+export function memo<T>(key: string, build: (d: DB) => T): T {
+  const cache = (g.__smartmessMemo ??= new Map());
+  const rev = g.__smartmessRev ?? 0;
+  const hit = cache.get(key);
+  if (hit && hit.rev === rev) return hit.value as T;
+  const value = build(load());
+  cache.set(key, { rev, value });
+  return value;
+}
+
 export function resetDb() {
   g.__smartmessDb = buildSeed();
+  g.__smartmessAutoAt = undefined; // fresh data: let the next page load run automations immediately
+  bump();
   persist(g.__smartmessDb);
 }

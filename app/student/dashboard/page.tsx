@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, TrendingUp, Wallet, UtensilsCrossed, Star, AlertCircle, QrCode, Plane, MessageSquarePlus, Clock3, Landmark, ChefHat, Sparkles } from "lucide-react";
+import { CalendarDays, TrendingUp, Wallet, UtensilsCrossed, Star, AlertCircle, QrCode, MessageSquarePlus, Clock3, Landmark, ChefHat, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { avgRating, crowdLevel, crowdProfile, currentOrNextSlot, cutoffPassed, hasActivePlan, isOptedOut, menuFor, notificationsFor, smartSuggestions, studentStats } from "@/lib/logic";

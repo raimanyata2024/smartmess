@@ -39,7 +39,7 @@ const NAV: Record<string, Item[]> = {
     { href: "/admin/complaints", label: "Complaints & Disputes", icon: AlertCircle },
     { href: "/admin/ratings", label: "Ratings & Feedback", icon: Star },
     { href: "/admin/finance", label: "Finance & Audit", icon: LineChart },
-    { href: "/admin/insights", label: "AI Insights", icon: Brain },
+    { href: "/admin/insights", label: "Smart Insights", icon: Brain },
     { href: "/admin/students", label: "Students", icon: User },
     { href: "/admin/notifications", label: "Notifications", icon: Bell, badge: true },
     { href: "/admin/settings", label: "Mess Settings", icon: Settings },

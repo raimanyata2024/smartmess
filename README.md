@@ -93,7 +93,7 @@ One web app with three role-based portals (student, mess admin, warden) covering
 
 ## 5. Approach and logic
 
-All decisions live in [`lib/logic.ts`](lib/logic.ts) and are covered by tests.
+All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`, `meals`, `complaints`, `forecast`, `finance`, `insights`, `suggestions`) and are covered by tests.
 
 **Rotating QR pass**
 - Token = `SM1.<studentId>.<window>.<signature>`, where `window = floor(now / 30 s)` and `signature = HMAC-SHA256(APP_SECRET + studentSecret, "pass:<id>:<window>")`.
@@ -113,7 +113,7 @@ All decisions live in [`lib/logic.ts`](lib/logic.ts) and are covered by tests.
 
 **Transparency** — `income = plan sales + meal charges − cancellation rebates − dispute refunds`; expenses come from salaries, gas, utilities, maintenance and grocery purchases; wastage % = leftover ÷ cooked.
 
-**Smart suggestions (personal model)** — each student gets suggestions learned from *their own* last 4 weeks ([`smartSuggestions`](lib/logic.ts)):
+**Smart suggestions (personal model)** — each student gets suggestions learned from *their own* last 4 weeks ([`smartSuggestions`](lib/logic/suggestions.ts)):
 - **Attendance model:** for every upcoming meal, `P(eat) = (times eaten on the last 4 same weekdays + 1) / (weeks observed + 2)` (Laplace-smoothed, so a new student isn't judged on no data).
 - **Skip nudges:** a meal you skipped on all of the last 3–4 same weekdays → "Skip Wed dinner? Cancel before 5:00 PM to get ₹55 back" with a one-click Skip button. Fewer surprise no-shows also makes the kitchen forecast more accurate.
 - **Wallet forecast:** expected spend for the next 7 days = Σ P(eat) × meal price; if the balance runs out first it names the day and a rounded top-up amount.
@@ -132,7 +132,8 @@ All decisions live in [`lib/logic.ts`](lib/logic.ts) and are covered by tests.
 - **qrcode** (pass rendering) · **html5-qrcode** (camera scanner)
 - Node `crypto`: HMAC-SHA256 signed sessions and passes, scrypt password hashing
 - Data: a JSON file store ([`lib/db.ts`](lib/db.ts)), auto-seeded with 42 users and 35 days of history
-- **Vitest** for tests
+- **Vitest** for unit and integration tests · **ESLint 9** (`next/core-web-vitals`, zero warnings) · **GitHub Actions** CI
+- `next/image` for resized, lazy-loaded dish photos (AVIF/WebP)
 
 ## 7. How it works (features and usage)
 
@@ -144,7 +145,7 @@ Use the one-click demo buttons on `/login` (accounts and what to try with each a
 3. Back as the student → **Payments & Plan** → **Why was I charged?** shows the scan time, gate and staff; dispute it in one click. As admin → **Complaints & Disputes** → Respond → uphold to refund.
 4. Student **Dashboard** → **Smart suggestions**: Aarav (pay-per-meal) sees when his wallet will run out and whether a plan would be cheaper; one-click Skip on meals the model thinks you'll miss.
 5. Student **Weekly Menu**: Eat / Skip before cutoff (monthly-plan students see the rebate). **Best Time to Go** shows crowd charts. **Mess Accounts** shows income, expenses and wastage.
-6. Admin **Headcount & Forecast** shows tomorrow's plates and the shopping list; **Inventory**, **Wastage**, **Finance & Audit** (CSV export), **AI Insights**, **Menu Management** (dish photos, uploads), **Mess Settings** (times, prices, rebates, QR period, SLA).
+6. Admin **Headcount & Forecast** shows tomorrow's plates and the shopping list; **Inventory**, **Wastage**, **Finance & Audit** (CSV export), **Smart Insights**, **Menu Management** (dish photos, uploads), **Mess Settings** (times, prices, rebates, QR period, SLA).
 7. Warden **Escalations** lists complaints the mess didn't resolve in 48 h.
 
 **Project layout**
@@ -153,11 +154,20 @@ app/actions.ts         server actions (auth, meals, wallet, scans, complaints, a
 app/student|admin|warden/*   role-based portals (role checked on the server in each layout)
 app/api/export         CSV exports (admin/warden only)
 app/api/uploads        serves uploaded dish photos (strict filename check)
-lib/logic.ts           QR signing, scan rules, cutoffs, forecast, shopping list, crowd model, finance, escalation
+lib/logic/             domain logic split by concern:
+  pass.ts              signed rotating QR tokens and scan rules
+  meals.ts             slot times, cutoffs, eat/skip choices
+  complaints.ts        disputes, complaint codes, 48 h auto-escalation
+  forecast.ts          headcount forecast, shopping list, crowd model
+  finance.ts / insights.ts / suggestions.ts   accounts, analytics, personal suggestions
+  core.ts              shared lookups with memoised indexes (rebuilt only after a write)
+lib/auth.ts            signed session cookies with server-side revocation
+lib/rate-limit.ts      sign-in / sign-up / complaint throttling
 lib/seed.ts            deterministic demo data
 lib/image-library.ts   tagged photo library + name matcher
 lib/validate.ts        input validation rules used by every server action
-tests/                 72 tests: core logic, smart suggestions, invalid input
+tests/                 86 tests: core logic, input validation, end-to-end server-action workflows
+.github/workflows/ci.yml   lint → typecheck → test → build on every push
 ```
 
 ## 8. Running locally
@@ -169,6 +179,7 @@ npm install
 cp .env.example .env.local   # set APP_SECRET to a long random string
 npm run dev                   # http://localhost:3000
 npm test                      # run the test suite
+npm run lint && npm run typecheck
 npm run build && npm start    # production build
 npm run seed                  # clear local data; it re-seeds on next start
 ```
@@ -177,31 +188,35 @@ npm run seed                  # clear local data; it re-seeds on next start
 
 ## 9. Testing
 
-`npm test` runs 72 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
+`npm test` runs 86 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
 - QR: live token accepted; previous window accepted, older rejected; tampered, forged, malformed tokens rejected; pass reset invalidates old codes.
 - Scanning: correct charge linked to the scan, duplicate blocked, plan covers meal, insufficient balance and cancelled meals rejected, no scans outside meal hours.
 - Cutoffs and rebates: locked after cutoff, rebate credited and reversed, idempotent cancel, no rebate for pay-per-meal.
 - Disputes: one per charge, can't dispute others' or non-meal transactions.
 - Escalation after 48 h only for unresolved tickets; forecast buffer; shopping-list maths; crowd window inside serving hours; finance identity; photo matching; password hashing.
 - Smart suggestions: learns a weekly skip habit, warns before the wallet runs out, recommends the cheaper plan, makes no guesses without history.
+- **End-to-end workflows** ([`tests/actions.test.ts`](tests/actions.test.ts)) call the real server actions with only cookies/headers/redirect stubbed: sign-in sets a valid cookie and opens the right portal; wrong passwords are refused and an account locks after 5 guesses; forged cookies are rejected; signed-out users and students are bounced from admin actions; **pass → scan → duplicate blocked → dispute → warden refund (once only) → audit + notification** across three roles; changing a password revokes the old session; top-ups, settings, menu and stock edits reject bad input without changing data.
 - **Invalid and unexpected input** ([`tests/validation.test.ts`](tests/validation.test.ts)): impossible dates (`2026-02-30`), unknown meals, reversed or 30+ day leave, top-ups of `-100`, `NaN`, `Infinity`, `99.5` or a string, half stars, over-long text, unknown categories, leftover > cooked, bad emails and roll numbers, and every mess-settings rule (rebate > price, `25:00`, cutoff after start, QR period of 2 s…). Junk and oversized QR tokens are rejected without crashing.
 
 **Latest run**
 ```
- ✓ tests/validation.test.ts (39 tests)
+ ✓ tests/validation.test.ts (41 tests)
+ ✓ tests/actions.test.ts (12 tests)
  ✓ tests/core.test.ts (33 tests)
- Test Files  2 passed (2)
-      Tests  72 passed (72)
+ Test Files  3 passed (3)
+      Tests  86 passed (86)
 ```
 
-The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
+Every push runs lint, type-check, tests and a production build in GitHub Actions. The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
 
 ## 10. Security
 
-- Passwords hashed with scrypt + per-user salt; sessions are HMAC-signed, `httpOnly`, `SameSite=Lax` cookies.
+- Passwords hashed with scrypt + per-user salt; sessions are HMAC-signed, `httpOnly`, `SameSite=Lax`, `Secure` cookies. The signature covers a per-user session version, so **changing a password signs out every other device**.
+- **Brute-force protection:** sign-in is limited to 5 attempts per account and 20 per IP every 10 minutes; sign-ups and complaints are throttled too ([`lib/rate-limit.ts`](lib/rate-limit.ts)).
+- **Security headers** on every response ([`next.config.mjs`](next.config.mjs)): Content-Security-Policy (`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` (camera only for the scanner), COOP; `X-Powered-By` removed.
 - Every server action re-checks the user's role on the server; students can only act on their own data.
 - QR passes are signed and short-lived; duplicate scans are blocked and audited.
-- Every input is validated on the server by pure functions in [`lib/validate.ts`](lib/validate.ts) (dates, meals, amounts, star ratings, text lengths, categories, quantities, settings), and the settings form is all-or-nothing: one bad field rejects the save instead of half-applying it. Uploads are checked for type and size and served only by a strict filename pattern.
+- Every input is validated on the server by pure functions in [`lib/validate.ts`](lib/validate.ts) (dates, meals, amounts, payment methods, star ratings, text lengths, categories, complaint statuses, stock reasons and quantities, dish ids, settings), and the settings form is all-or-nothing: one bad field rejects the save instead of half-applying it. Uploads are checked for type and size and served only by a strict filename pattern.
 - Secrets come from `APP_SECRET` (never committed; `.env*.local` and `data/` are git-ignored). Without it, production uses a random per-process secret rather than a known default.
 
 ## 11. Accessibility
