@@ -31,12 +31,20 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // dish photo uploads go through a server action (3 MB max file)
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "4mb" },
+    // keep visited pages in the browser's router cache so going back and forth is instant;
+    // any server action that changes data calls revalidatePath, which clears it
+    staleTimes: { dynamic: 30, static: 300 },
+    optimizePackageImports: ["lucide-react", "recharts"],
+  },
   // 4K dish photos from Unsplash are resized per device and served as AVIF/WebP, cached for 30 days
   images: {
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com", pathname: "/photo-*" }],
     formats: ["image/avif", "image/webp"],
-    qualities: [75, 85],
+    qualities: [40, 75, 85],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2560, 3840],
+    imageSizes: [32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   async headers() {

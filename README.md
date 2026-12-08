@@ -147,6 +147,7 @@ All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`,
 - Data: a JSON file store ([`lib/db.ts`](lib/db.ts)), auto-seeded with 42 users and 35 days of history
 - **Vitest** for unit and integration tests · **ESLint 9** (`next/core-web-vitals`, zero warnings) · **GitHub Actions** CI
 - `next/image` for resized, lazy-loaded 4K Unsplash dish photos (AVIF/WebP)
+- **Performance:** server functions run in Vercel's Mumbai region (`bom1`, [`vercel.json`](vercel.json)), next to the users; visited pages stay in the browser's router cache for 30 s (`staleTimes`), so moving between pages is instant; photos are cached at the edge for 30 days and the first one on screen is preloaded. Dish photos are never cropped: the whole dish is shown, with a blurred copy of the photo filling the frame.
 
 ## 7. How it works (features and usage)
 

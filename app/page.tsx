@@ -43,10 +43,10 @@ export default async function Landing() {
     <div className="min-h-dvh bg-background">
       {/* Navbar */}
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-        <div className="container flex h-16 items-center gap-6">
+        <div className="container flex h-16 items-center gap-3 sm:gap-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Logo />
-            <span className="text-lg font-black tracking-tight">Smart<span className="text-emerald-500">Mess</span></span>
+            <span className="text-base font-black tracking-tight sm:text-lg">Smart<span className="text-emerald-500">Mess</span></span>
           </Link>
           <nav className="hidden items-center gap-6 text-sm font-semibold text-muted-foreground lg:flex">
             <a href="#menu" className="hover:text-foreground">Today&apos;s Menu</a>
@@ -58,7 +58,7 @@ export default async function Landing() {
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle compact />
             <Link href="/login" className="hidden rounded-xl px-3 py-2 text-sm font-semibold hover:bg-muted sm:block">Log In</Link>
-            <Link href="/login" className={btn.primary}>Get Started <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/login" className={cn(btn.primary, "shrink-0 px-3 sm:px-4")}><span className="hidden min-[380px]:inline">Get Started</span><span className="min-[380px]:hidden">Start</span> <ArrowRight className="hidden h-4 w-4 min-[380px]:block" aria-hidden="true" /></Link>
           </div>
         </div>
       </header>
@@ -93,7 +93,7 @@ export default async function Landing() {
           <div className="relative mx-auto w-full max-w-md">
             {nextDish && (
               <div className="card overflow-hidden">
-                <DishArt emoji={nextDish.emoji} veg={nextDish.veg} image={nextDish.image} alt={nextDish.name} className="h-64 rounded-none [&>span:first-child]:text-8xl" />
+                <DishArt emoji={nextDish.emoji} veg={nextDish.veg} image={nextDish.image} alt={nextDish.name} className="h-64 rounded-none [&>span:first-child]:text-8xl" priority />
                 <div className="p-5">
                   <p className="eyebrow">{cap(next.slot)} • ★ {avgRating(nextDish.id)}</p>
                   <h3 className="mt-1 text-xl font-black">{nextDish.name}</h3>

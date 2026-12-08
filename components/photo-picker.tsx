@@ -33,7 +33,7 @@ export function PhotoGrid({ photos, selected, onSelect, matchName }: { photos: P
             title={p.label}
             className={cn("group relative aspect-square overflow-hidden rounded-xl border-2", selected === p.url ? "border-amber-400" : "border-transparent hover:border-slate-500")}
           >
-            <DishPhoto src={p.url} alt={p.label} sizes="140px" className="object-cover object-[center_30%]" />
+            <DishPhoto src={p.url} alt={p.label} sizes="160px" />
             <span className="absolute inset-x-0 bottom-0 truncate bg-slate-950/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">{p.label}</span>
             {suggested && <span className="absolute right-1 top-1 rounded bg-amber-400 px-1 text-[9px] font-black text-slate-950">MATCH</span>}
             {p.source === "upload" && <span className="absolute left-1 top-1 rounded bg-emerald-500 px-1 text-[9px] font-black text-white">YOURS</span>}
@@ -107,7 +107,7 @@ export function AutoPhotoField({ name, photos }: { name: string; photos: Photo[]
       <input id="f-image" type="hidden" name="image" value={picked} />
       <div className="flex items-center gap-3 rounded-xl border p-2">
         {shown ? (
-          <DishPhoto src={shown.url} alt="" size={64} className="h-16 w-16 rounded-lg object-cover object-[center_30%]" />
+          <DishPhoto src={shown.url} alt="" size={64} className="rounded-lg" />
         ) : (
           <div className="grid h-16 w-16 place-items-center rounded-lg bg-muted text-2xl">🍽️</div>
         )}
