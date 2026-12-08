@@ -64,17 +64,74 @@ export function Shell({
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
-  const [q, setQ] = useState("");
   const items = NAV[role];
   const roleLabel = role === "student" ? "STUDENT" : role === "admin" ? "ADMIN" : "WARDEN";
   const notifHref = items.find((i) => i.badge)!.href;
 
-  const sidebar = (
+  const sidebar = <Sidebar items={items} roleLabel={roleLabel} pathname={pathname} unread={unread} messName={messName} onNavigate={() => setOpen(false)} />;
+
+  return (
+    <div className="flex min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-amber-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950">Skip to content</a>
+      <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 lg:block">{sidebar}</aside>
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
+          <div className="absolute inset-y-0 left-0 w-[280px]">{sidebar}</div>
+        </div>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur sm:px-6">
+          <button className="grid h-10 w-10 place-items-center rounded-xl border lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+            <Menu className="h-5 w-5" />
+          </button>
+          <PageSearch items={items} />
+          <div className="ml-auto flex items-center gap-2">
+            {role === "student" && (
+              <Link href="/student/pass" className="hidden items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:inline-flex">
+                <QrCode className="h-4 w-4" /> Show Pass
+              </Link>
+            )}
+            {role === "admin" && (
+              <Link href="/admin/scanner" className="hidden items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:inline-flex">
+                <ScanLine className="h-4 w-4" /> Scan Pass
+              </Link>
+            )}
+            <Link href={notifHref} className="relative grid h-10 w-10 place-items-center rounded-xl border" aria-label="Notifications">
+              <Bell className="h-4 w-4" />
+              {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-950">{unread}</span>}
+            </Link>
+            <div className="hidden items-center gap-2.5 rounded-xl border px-2.5 py-1.5 sm:flex">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-amber-400 to-emerald-500 text-xs font-black text-slate-950">
+                {user.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
+              </span>
+              <div className="leading-tight">
+                <p className="text-xs font-bold">{user.name}</p>
+                <p className="text-[10px] text-muted-foreground">{user.sub}</p>
+              </div>
+            </div>
+            <form action={logoutAction}>
+              <button className="grid h-10 w-10 place-items-center rounded-xl border hover:bg-muted" aria-label="Log out" title="Log out">
+                <LogOut className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        </header>
+        <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+type NavItem = (typeof NAV)[keyof typeof NAV][number];
+
+/** Role-specific navigation, theme switch and help box. */
+function Sidebar({ items, roleLabel, pathname, unread, messName, onNavigate }: { items: NavItem[]; roleLabel: string; pathname: string; unread: number; messName: string; onNavigate: () => void }) {
+  return (
     <div className="flex h-full min-h-0 flex-col justify-between border-r border-slate-800 bg-slate-900 p-4 text-slate-300 dark:bg-slate-950">
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between p-2 pb-4">
-          <Link href={items[0].href} className="flex items-center gap-3" onClick={() => setOpen(false)}>
+          <Link href={items[0].href} className="flex items-center gap-3" onClick={onNavigate}>
             <Logo />
             <div>
               <div className="flex items-center gap-1.5">
@@ -86,7 +143,7 @@ export function Shell({
               <p className="text-[11px] font-medium tracking-wide text-slate-400">Campus Dining OS</p>
             </div>
           </Link>
-          <button className="grid h-10 w-10 place-items-center rounded-xl hover:bg-slate-800 lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu">
+          <button className="grid h-10 w-10 place-items-center rounded-xl hover:bg-slate-800 lg:hidden" onClick={onNavigate} aria-label="Close menu">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -98,7 +155,7 @@ export function Shell({
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setOpen(false)}
+                onClick={onNavigate}
                 className={cn(
                   "group flex min-h-[44px] items-center justify-between rounded-xl px-3.5 py-3 text-xs font-semibold transition",
                   active ? "bg-amber-400 font-bold text-slate-950" : "text-slate-300 hover:bg-slate-800/70 hover:text-white",
@@ -134,74 +191,31 @@ export function Shell({
       </div>
     </div>
   );
+}
 
+/** Jump to a page by typing part of its name. */
+function PageSearch({ items }: { items: NavItem[] }) {
+  const router = useRouter();
+  const [q, setQ] = useState("");
   return (
-    <div className="flex min-h-dvh">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-amber-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950">Skip to content</a>
-      <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 lg:block">{sidebar}</aside>
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-[280px]">{sidebar}</div>
-        </div>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur sm:px-6">
-          <button className="grid h-10 w-10 place-items-center rounded-xl border lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
-            <Menu className="h-5 w-5" />
-          </button>
-          <form
-            className="relative hidden max-w-md flex-1 md:block"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const hit = items.find((i) => i.label.toLowerCase().includes(q.toLowerCase()));
-              if (hit) router.push(hit.href);
-            }}
-          >
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              list="nav-search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search pages (menu, complaints, wallet…)"
-              aria-label="Search pages"
-              className="input !rounded-xl !py-2 pl-9"
-            />
-            <datalist id="nav-search">{items.map((i) => <option key={i.href} value={i.label} />)}</datalist>
-          </form>
-          <div className="ml-auto flex items-center gap-2">
-            {role === "student" && (
-              <Link href="/student/pass" className="hidden items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:inline-flex">
-                <QrCode className="h-4 w-4" /> Show Pass
-              </Link>
-            )}
-            {role === "admin" && (
-              <Link href="/admin/scanner" className="hidden items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:inline-flex">
-                <ScanLine className="h-4 w-4" /> Scan Pass
-              </Link>
-            )}
-            <Link href={notifHref} className="relative grid h-10 w-10 place-items-center rounded-xl border" aria-label="Notifications">
-              <Bell className="h-4 w-4" />
-              {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-950">{unread}</span>}
-            </Link>
-            <div className="hidden items-center gap-2.5 rounded-xl border px-2.5 py-1.5 sm:flex">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-amber-400 to-emerald-500 text-xs font-black text-slate-950">
-                {user.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
-              </span>
-              <div className="leading-tight">
-                <p className="text-xs font-bold">{user.name}</p>
-                <p className="text-[10px] text-muted-foreground">{user.sub}</p>
-              </div>
-            </div>
-            <form action={logoutAction}>
-              <button className="grid h-10 w-10 place-items-center rounded-xl border hover:bg-muted" aria-label="Log out" title="Log out">
-                <LogOut className="h-4 w-4" />
-              </button>
-            </form>
-          </div>
-        </header>
-        <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
-      </div>
-    </div>
+    <form
+      className="relative hidden max-w-md flex-1 md:block"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const hit = items.find((i) => i.label.toLowerCase().includes(q.toLowerCase()));
+        if (hit) router.push(hit.href);
+      }}
+    >
+      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <input
+        list="nav-search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search pages (menu, complaints, wallet…)"
+        aria-label="Search pages"
+        className="input !rounded-xl !py-2 pl-9"
+      />
+      <datalist id="nav-search">{items.map((i) => <option key={i.href} value={i.label} />)}</datalist>
+    </form>
   );
 }

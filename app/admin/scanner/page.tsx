@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { slotAt } from "@/lib/logic";
 import { localTime, today } from "@/lib/time";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
-import { Scanner } from "@/components/admin";
+import { Scanner } from "@/components/scanner";
 import { SLOTS } from "@/lib/types";
 import { cap } from "@/lib/utils";
 

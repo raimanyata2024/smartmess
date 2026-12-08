@@ -48,32 +48,42 @@ export default async function Payments() {
           <table className="w-full">
             <thead className="border-y bg-muted/40"><tr><th className="table-head">Transaction</th><th className="table-head">Type</th><th className="table-head">Amount</th><th className="table-head">Details</th></tr></thead>
             <tbody className="divide-y">
-              {txns.map((t) => {
-                const [label, tone] = TYPE_LABEL[t.type];
-                const scan = t.scanId ? d.scans.find((x) => x.id === t.scanId) : undefined;
-                const dish = scan ? d.dishes.find((x) => x.id === d.menu.find((m) => m.date === scan.date && m.slot === scan.slot)?.dishId) : undefined;
-                const dispute = scan ? d.complaints.find((c) => c.scanId === scan.id && c.category === "billing_dispute") : undefined;
-                const shown = t.type === "subscription" ? -(t.paid ?? 0) : t.amount;
-                return (
-                  <tr key={t.id}>
-                    <td className="table-cell"><p className="font-semibold">{t.note}</p><p className="text-[11px] text-muted-foreground">{prettyDateTime(t.at)}{t.method ? ` • ${t.method}` : ""}</p></td>
-                    <td className="table-cell"><Badge tone={tone}>{label}</Badge></td>
-                    <td className={cn("table-cell font-black", shown >= 0 ? "text-emerald-500" : "text-rose-500")}>{shown >= 0 ? "+" : "−"}₹{Math.abs(shown)}{t.type === "subscription" && <span className="block text-[10px] font-semibold text-muted-foreground">paid online</span>}</td>
-                    <td className="table-cell">
-                      {t.type === "meal" && scan && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <WhyCharged txnId={t.id} note={t.note} amount={t.amount} scanTime={`${localTime(scan.at)}, ${prettyDate(dateKey(new Date(scan.at)))}`} gate={scan.gate} scannedBy={d.users.find((x) => x.id === scan.scannedBy)?.name ?? scan.scannedBy} dish={dish?.name ?? "—"} slot={cap(scan.slot)} date={prettyDate(scan.date)} disputed={dispute?.code ?? null} />
-                          {dispute && <Badge tone={dispute.refunded ? "green" : "amber"}>{dispute.code} {dispute.refunded ? "refunded" : dispute.status.replace("_", " ")}</Badge>}
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
+              {txns.map((t) => <TxnRow key={t.id} t={t} d={d} />)}
             </tbody>
           </table>
         </div>
       </Card>
     </div>
+  );
+}
+
+type DB = ReturnType<typeof db>;
+
+/** Meal charges link back to the gate scan that caused them, with a "Why was I charged?" explainer and dispute status. */
+function MealChargeDetails({ t, d }: { t: DB["txns"][number]; d: DB }) {
+  const scan = t.scanId ? d.scans.find((x) => x.id === t.scanId) : undefined;
+  if (t.type !== "meal" || !scan) return null;
+  const dishId = d.menu.find((m) => m.date === scan.date && m.slot === scan.slot)?.dishId;
+  const dish = d.dishes.find((x) => x.id === dishId);
+  const dispute = d.complaints.find((c) => c.scanId === scan.id && c.category === "billing_dispute");
+  const scannedBy = d.users.find((x) => x.id === scan.scannedBy)?.name ?? scan.scannedBy;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <WhyCharged txnId={t.id} note={t.note} amount={t.amount} scanTime={`${localTime(scan.at)}, ${prettyDate(dateKey(new Date(scan.at)))}`} gate={scan.gate} scannedBy={scannedBy} dish={dish?.name ?? "—"} slot={cap(scan.slot)} date={prettyDate(scan.date)} disputed={dispute?.code ?? null} />
+      {dispute && <Badge tone={dispute.refunded ? "green" : "amber"}>{dispute.code} {dispute.refunded ? "refunded" : dispute.status.replace("_", " ")}</Badge>}
+    </div>
+  );
+}
+
+function TxnRow({ t, d }: { t: DB["txns"][number]; d: DB }) {
+  const [label, tone] = TYPE_LABEL[t.type];
+  const shown = t.type === "subscription" ? -(t.paid ?? 0) : t.amount;
+  return (
+    <tr>
+      <td className="table-cell"><p className="font-semibold">{t.note}</p><p className="text-[11px] text-muted-foreground">{prettyDateTime(t.at)}{t.method ? ` • ${t.method}` : ""}</p></td>
+      <td className="table-cell"><Badge tone={tone}>{label}</Badge></td>
+      <td className={cn("table-cell font-black", shown >= 0 ? "text-emerald-500" : "text-rose-500")}>{shown >= 0 ? "+" : "−"}₹{Math.abs(shown)}{t.type === "subscription" && <span className="block text-[10px] font-semibold text-muted-foreground">paid online</span>}</td>
+      <td className="table-cell"><MealChargeDetails t={t} d={d} /></td>
+    </tr>
   );
 }

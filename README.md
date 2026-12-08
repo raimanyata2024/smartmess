@@ -335,10 +335,14 @@ lib/logic/             domain logic split by concern:
 lib/auth.ts            signed session cookies with server-side revocation
 lib/rate-limit.ts      sign-in / sign-up / complaint / report throttling
 lib/ai.ts              Gemini client (JSON schema output, timeout, no key → null)
-lib/seed.ts            deterministic demo data
+lib/seed.ts            builds the demo database from lib/demo/ (fixed random seed, same data every install):
+  demo/data.ts         settings, stock items, dishes with recipes, weekly rotation
+  demo/history.ts      35-day meal simulation: scans, charges, cancellations, ratings, cooked vs leftover
+  demo/records.ts / operations.ts   complaints and disputes; expenses, stock moves, notifications, audit log
+components/            UI split by area: shell (sidebar, search), landing sections, scanner, student and admin widgets
 lib/image-library.ts   tagged photo library + name matcher
 lib/validate.ts        input validation rules used by every server action
-tests/                 110 tests: core logic, input validation, AI features (Gemini mocked), guest meals, end-to-end server-action workflows
+tests/                 113 tests: core logic, input validation, AI features (Gemini mocked), guest meals, end-to-end server-action workflows
 .github/workflows/ci.yml   lint → typecheck → test → build on every push
 ```
 
@@ -360,7 +364,7 @@ npm run seed                  # clear local data; it re-seeds on next start
 
 ## 10. Testing
 
-`npm test` runs 110 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
+`npm test` runs 113 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
 - QR: live token accepted; previous window accepted, older rejected; tampered, forged, malformed tokens rejected; pass reset invalidates old codes.
 - Scanning: correct charge linked to the scan, duplicate blocked, plan covers meal, insufficient balance and cancelled meals rejected, no scans outside meal hours.
 - Cutoffs and rebates: locked after cutoff, rebate credited and reversed, idempotent cancel, no rebate for pay-per-meal.
@@ -374,14 +378,14 @@ npm run seed                  # clear local data; it re-seeds on next start
 **Latest run**
 ```
  ✓ tests/validation.test.ts (42 tests)
- ✓ tests/features.test.ts (17 tests)
+ ✓ tests/features.test.ts (20 tests)
  ✓ tests/actions.test.ts (16 tests)
  ✓ tests/core.test.ts (35 tests)
  Test Files  4 passed (4)
-      Tests  110 passed (110)
+      Tests  113 passed (113)
 ```
 
-Every push runs lint, type-check, tests and a production build in GitHub Actions. The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
+Every push runs lint, type-check, tests and a production build in GitHub Actions. ESLint enforces size and complexity limits on all code, tests included: cyclomatic complexity ≤ 15, ≤ 5 parameters, nesting ≤ 4, functions ≤ 120 lines and files ≤ 300 lines; the code has no `any` and no `@ts-ignore`. The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
 
 ## 11. Security
 
