@@ -93,7 +93,263 @@ One web app with three role-based portals (student, mess admin, warden) covering
 5. **Inventory** — stock levels with minimum-stock alerts, purchases booked as expenses, per-meal cooked vs leftover logs, **tomorrow's forecast turned into a shopping list**.
 6. **Financial & operational dashboard** — income, expenses, wallet float, subscription vs wallet mix, cost per meal, rule-based insights, append-only audit log, CSV exports, and a **public transparency board** of income, expenses and wastage for every student.
 
-## 5. Approach and logic
+## 5. Architecture
+
+The diagrams below are [Mermaid](https://mermaid.js.org/) and render directly on GitHub.
+
+### 5.1 System overview
+
+One Next.js app serves all three portals. Pages are React Server Components that read data on the server; every write goes through a Server Action that checks the session, the role, the rate limit and the input before touching the data.
+
+```mermaid
+flowchart LR
+  subgraph Clients["Browsers / phones"]
+    S["Student portal"]
+    A["Mess admin portal<br/>+ QR scanner"]
+    W["Warden portal"]
+  end
+
+  subgraph Edge["Vercel edge, Mumbai (bom1)"]
+    H["Security headers<br/>CSP, X-Frame-Options, nosniff"]
+    IC["Image cache<br/>AVIF / WebP, 30 days"]
+  end
+
+  subgraph App["Next.js 15 server, Mumbai (bom1)"]
+    RSC["Server Components<br/>pages, read-only"]
+    SA["Server Actions<br/>app/actions.ts"]
+    API["Route handlers<br/>/api/export CSV, /api/uploads"]
+    G["Guard<br/>session cookie, role, rate limit"]
+    V["Validation<br/>lib/validate.ts"]
+    L["Domain logic<br/>lib/logic/*"]
+    AI["Gemini client<br/>lib/ai.ts"]
+    DB[("Data store<br/>lib/db.ts<br/>in-memory + JSON file")]
+  end
+
+  GEM["Google Gemini API"]
+  UN["Unsplash CDN<br/>4K dish photos"]
+
+  S & A & W --> H
+  H --> RSC
+  H --> SA
+  H --> API
+  S & A & W -. "dish photos" .-> IC
+  IC -. "first request only" .-> UN
+  RSC --> G
+  SA --> G
+  API --> G
+  G --> V --> L
+  RSC --> L
+  L --> DB
+  L --> AI
+  AI -. "JSON schema, 6-15 s timeout" .-> GEM
+  AI -. "no key / error" .-> L
+```
+
+### 5.2 Layers and folders
+
+```mermaid
+flowchart TB
+  UI["<b>UI layer</b><br/>app/student · app/admin · app/warden pages<br/>components/* (cards, forms, scanner, charts)"]
+  SRV["<b>Server layer</b><br/>app/actions.ts: one Server Action per user action<br/>lib/auth.ts · lib/rate-limit.ts · lib/validate.ts"]
+  DOM["<b>Domain layer: lib/logic</b><br/>pass · meals · guests · complaints · triage · report<br/>forecast · finance · insights · suggestions"]
+  CORE["<b>core.ts</b><br/>memoised indexes, audit log, notifications"]
+  AIX["<b>lib/ai.ts</b><br/>Gemini client with fallback"]
+  DATA[("<b>Data layer</b><br/>lib/db.ts cache + mutate + persist<br/>lib/seed.ts demo history")]
+  UI -- "writes" --> SRV
+  UI -- "reads" --> DOM
+  SRV --> DOM
+  DOM --> CORE --> DATA
+  DOM --> AIX
+```
+
+### 5.3 Life of a write (every Server Action)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant B as Browser
+  participant SA as Server Action
+  participant G as Guard
+  participant V as Validator
+  participant L as Domain logic
+  participant D as Data store
+  U->>B: clicks a button (e.g. Skip dinner)
+  B->>SA: POST with arguments
+  SA->>G: requireUser(role)
+  alt no session or wrong role
+    G-->>B: redirect to /login or own portal
+  end
+  SA->>G: rate limit (login, sign-up, complaints, reports)
+  SA->>V: check input
+  alt invalid
+    V-->>B: { ok: false, message }
+  end
+  SA->>L: apply business rule
+  L->>D: mutate() - one atomic change + audit entry
+  D->>D: bump revision, clear memoised indexes, write file
+  SA->>B: revalidatePath + { ok: true, message }
+  B->>U: toast, page re-renders with fresh data
+```
+
+### 5.4 QR scan at the counter
+
+```mermaid
+flowchart TD
+  T["Token from camera or paste"] --> K{"Prefix?"}
+  K -- "SMG. (guest)" --> GS{"Signature valid?"}
+  GS -- no --> D1["DENY: invalid guest pass"]
+  GS -- yes --> GU{"Already used<br/>or cancelled?"}
+  GU -- yes --> D2["DENY: used / cancelled"]
+  GU -- no --> GM{"Today and<br/>this meal?"}
+  GM -- no --> D3["DENY: pass is for another meal"]
+  GM -- yes --> A1["ALLOW guest<br/>mark used, notify host"]
+
+  K -- "SM1. (student)" --> SG{"HMAC signature<br/>matches?"}
+  SG -- no --> D4["DENY: tampered or forged"]
+  SG -- yes --> TW{"Current or previous<br/>30 s window?"}
+  TW -- no --> D5["DENY: expired screenshot"]
+  TW -- yes --> MS{"A meal is<br/>being served?"}
+  MS -- no --> D6["DENY: outside meal hours"]
+  MS -- yes --> DU{"Already served<br/>this meal?"}
+  DU -- yes --> D7["DENY: duplicate, logged"]
+  DU -- no --> CX{"Cancelled before<br/>cutoff?"}
+  CX -- yes --> D8["DENY: meal was cancelled"]
+  CX -- no --> PL{"Monthly plan<br/>active?"}
+  PL -- yes --> A2["ALLOW, covered by plan"]
+  PL -- no --> WB{"Wallet ≥ price?"}
+  WB -- no --> D9["DENY: low balance"]
+  WB -- yes --> A3["ALLOW, charge wallet<br/>transaction linked to scan"]
+```
+
+### 5.5 Complaint lifecycle with AI triage
+
+```mermaid
+flowchart TD
+  N["Student files complaint"] --> VAL{"Valid input and<br/>under 5 per hour?"}
+  VAL -- no --> R["Rejected with reason"]
+  VAL -- yes --> KW["Keyword triage<br/>(always runs)"]
+  KW --> GK{"Gemini key set and<br/>valid answer in time?"}
+  GK -- no --> USEKW["Use keyword result"]
+  GK -- yes --> FLOOR{"Keywords found a safety risk<br/>that Gemini rated lower?"}
+  FLOOR -- yes --> RAISE["Keep it critical"]
+  FLOOR -- no --> USEAI["Use Gemini result:<br/>priority, summary, draft reply"]
+  USEKW --> SAVE["Save ticket with triage"]
+  RAISE --> SAVE
+  USEAI --> SAVE
+  SAVE --> SF{"Possible<br/>health risk?"}
+  SF -- yes --> NOW["Alert warden and admin now"]
+  SF -- no --> Q["Admin queue, sorted by priority"]
+  NOW --> Q
+  Q --> RESP["Staff respond<br/>(can use the draft reply)"]
+  RESP --> RES{"Resolved within<br/>48 h?"}
+  RES -- yes --> DONE["Resolved, student notified"]
+  RES -- no --> ESC["Auto-escalate to warden"]
+  ESC --> WD["Warden resolves<br/>refund if a dispute is upheld"]
+  WD --> DONE
+```
+
+### 5.6 Guest meal booking
+
+```mermaid
+sequenceDiagram
+  actor St as Student
+  participant App as SmartMess
+  participant K as Kitchen forecast
+  actor Gu as Guest
+  actor Ad as Gate staff
+  St->>App: book dinner for "Meena Sharma"
+  App->>App: before cutoff? max 3 per meal? wallet ≥ price?
+  App->>St: charged ₹70, signed single-use QR (SMG.*)
+  App->>K: planned headcount +1
+  St->>Gu: sends QR screenshot
+  alt plans change before cutoff
+    St->>App: cancel
+    App->>St: ₹70 refunded
+  end
+  Gu->>Ad: shows QR at dinner
+  Ad->>App: scan
+  App->>Ad: ALLOW "guest of Aarav"
+  App->>St: notification "Your guest has checked in"
+  Ad->>App: same QR again
+  App->>Ad: DENY, already used
+```
+
+### 5.7 Data model
+
+```mermaid
+erDiagram
+  USER ||--o{ SCAN : "is scanned"
+  USER ||--o{ TXN : "wallet ledger"
+  USER ||--o{ OPTOUT : "cancels meals"
+  USER ||--o{ RATING : "rates"
+  USER ||--o{ COMPLAINT : "files"
+  USER ||--o{ GUESTPASS : "books for guests"
+  USER ||--o{ NOTIFICATION : "receives"
+  SCAN ||--o| TXN : "charge"
+  SCAN ||--o| COMPLAINT : "disputed by"
+  MENUENTRY }o--|| DISH : "serves"
+  RATING }o--|| DISH : "about"
+  DISH }o--o{ INVENTORYITEM : "recipe uses"
+  INVENTORYITEM ||--o{ STOCKMOVE : "moves"
+  USER {
+    string id
+    string role "student, admin, warden"
+    string plan "monthly or payg"
+    number wallet
+    string qrSecret
+    number sessionVersion
+  }
+  SCAN {
+    string date
+    string slot
+    number charge
+    string gate
+  }
+  TXN {
+    string type "topup, meal, rebate, guest_meal..."
+    number amount
+  }
+  COMPLAINT {
+    string code
+    string status
+    object triage "priority, safety, summary"
+  }
+  GUESTPASS {
+    string guestName
+    string date
+    string slot
+    string status "booked, used, cancelled"
+  }
+  MENUENTRY {
+    string date
+    string slot
+  }
+  DISH {
+    string name
+    boolean veg
+    string image
+  }
+```
+
+Also stored: food records (cooked vs leftover), expenses, the audit log, mess settings and weekly reports.
+
+### 5.8 Demand forecast pipeline
+
+```mermaid
+flowchart LR
+  H["Scans on the last 4<br/>same weekdays"] --> WMA["Weighted average<br/>0.4 / 0.3 / 0.2 / 0.1"]
+  ST["All students"] --> PL["Planned = students<br/>minus cancellations"]
+  OO["Cancellations<br/>before cutoff"] --> PL
+  PL --> ADJ["× historical turnout"]
+  WMA --> BL["Blend 50 / 50"]
+  ADJ --> BL
+  GP["Booked guests"] --> ADD["+ guests"]
+  BL --> ADD --> BUF["× 1.05 buffer"] --> COOK["Plates to cook"]
+  COOK --> SL["× recipe per plate<br/>= shopping list"]
+```
+
+## 6. Approach and logic
 
 All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`, `meals`, `complaints`, `triage`, `report`, `guests`, `forecast`, `finance`, `insights`, `suggestions`) and are covered by tests.
 
@@ -137,7 +393,7 @@ All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`,
 
 **Dish photos** — 48 hand-checked, full-resolution (3840 px / 4K) food photos from Unsplash, each tagged with the dishes it shows; a new dish gets the photo whose tags best match its name (longest matching phrases win). Admin uploads join the library and are preferred. `next/image` resizes each photo to the space it fills and serves AVIF/WebP, so a phone downloads ~30–60 KB while a 4K monitor gets the full detail.
 
-## 6. Technology stack
+## 7. Technology stack
 
 - **Next.js 15** (App Router, Server Components, Server Actions) · **React 19** · **TypeScript**
 - **Tailwind CSS** (dark/light theme) · **Recharts** (charts) · **lucide-react** (icons) · **sonner** (toasts)
@@ -149,7 +405,7 @@ All decisions live in [`lib/logic/`](lib/logic) (one module per concern: `pass`,
 - `next/image` for resized, lazy-loaded 4K Unsplash dish photos (AVIF/WebP)
 - **Performance:** server functions run in Vercel's Mumbai region (`bom1`, [`vercel.json`](vercel.json)), next to the users; visited pages stay in the browser's router cache for 30 s (`staleTimes`), so moving between pages is instant; photos are cached at the edge for 30 days and the first one on screen is preloaded. Dish photos are never cropped: the whole dish is shown, with a blurred copy of the photo filling the frame.
 
-## 7. How it works (features and usage)
+## 8. How it works (features and usage)
 
 Use the one-click demo buttons on `/login` (accounts and what to try with each are listed in [section 3](#demo-accounts-available)).
 
@@ -189,7 +445,7 @@ tests/                 110 tests: core logic, input validation, AI features (Gem
 .github/workflows/ci.yml   lint → typecheck → test → build on every push
 ```
 
-## 8. Running locally
+## 9. Running locally
 
 Requires Node.js 20+.
 
@@ -205,7 +461,7 @@ npm run seed                  # clear local data; it re-seeds on next start
 
 **Deploying (e.g. Vercel):** import the repository, set the `APP_SECRET` environment variable (and optionally `GEMINI_API_KEY`), deploy. No database setup is needed for the demo. Without a Gemini key the AI features fall back to their rule-based versions and say so on screen.
 
-## 9. Testing
+## 10. Testing
 
 `npm test` runs 110 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
 - QR: live token accepted; previous window accepted, older rejected; tampered, forged, malformed tokens rejected; pass reset invalidates old codes.
@@ -230,7 +486,7 @@ npm run seed                  # clear local data; it re-seeds on next start
 
 Every push runs lint, type-check, tests and a production build in GitHub Actions. The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
 
-## 10. Security
+## 11. Security
 
 - Passwords hashed with scrypt + per-user salt; sessions are HMAC-signed, `httpOnly`, `SameSite=Lax`, `Secure` cookies. The signature covers a per-user session version, so **changing a password signs out every other device**.
 - **Brute-force protection:** sign-in is limited to 5 attempts per account and 20 per IP every 10 minutes; sign-ups and complaints are throttled too ([`lib/rate-limit.ts`](lib/rate-limit.ts)).
@@ -241,7 +497,7 @@ Every push runs lint, type-check, tests and a production build in GitHub Actions
 - **AI safety:** the Gemini key stays on the server and is sent in a header; student text is treated as data, model output is schema-checked and length-capped, a safety keyword can raise but never lower a complaint's priority, and drafted replies are never sent without a staff member choosing to.
 - Secrets come from `APP_SECRET` (never committed; `.env*.local` and `data/` are git-ignored). Without it, production uses a random per-process secret rather than a known default.
 
-## 11. Accessibility
+## 12. Accessibility
 
 - Every form field has a linked label; icon-only buttons have names; option groups use `role="group"` with `aria-pressed`.
 - Dialogs are real dialogs (`role="dialog"`, `aria-modal`, labelled by their title), move focus inside on open, return it on close and close with Esc.
@@ -249,7 +505,7 @@ Every push runs lint, type-check, tests and a production build in GitHub Actions
 - Light theme uses darker accent shades so text meets WCAG AA contrast; the dark theme is the default.
 - Animations are switched off for users who prefer reduced motion; the layout is responsive from phone to desktop.
 
-## 12. Assumptions and limitations
+## 13. Assumptions and limitations
 
 - **Payments are simulated** — no real gateway; plug Razorpay/UPI into `topUpAction` / `buyPlanAction`.
 - **Storage is a JSON file**, fine for a demo or one server. On serverless hosts (e.g. Vercel) it lives in `/tmp`, so data and uploaded photos reset on cold starts and may differ between instances. Move `lib/db.ts` to Postgres/Supabase for production.
@@ -259,7 +515,7 @@ Every push runs lint, type-check, tests and a production build in GitHub Actions
 - **Dish photos** are free-to-use images under the [Unsplash licence](https://unsplash.com/license), loaded from Unsplash's CDN and optimised by `next/image`; none are stored in the repository.
 - **AI features need a Gemini API key** (`GEMINI_API_KEY`); without one they use the rule-based fallbacks described above. The keyword triage can't understand negation ("not a hair issue") — that's what Gemini adds.
 
-## 13. Live application
+## 14. Live application
 
 **https://smartmess-two.vercel.app** (hosted on Vercel)
 
