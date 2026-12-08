@@ -2,7 +2,7 @@ import type { DB, Dish, InventoryItem, Slot, User, Txn, Scan, Settings } from ".
 import { SLOTS } from "./types";
 import { hashPassword, id } from "./crypto";
 import { PHOTO_LIBRARY, matchPhoto } from "./image-library";
-import { addDays, dateKey, hm, isoAt, minutesOfDay, today, weekday } from "./time";
+import { addDays, dateKey, hm, isoAt, minutesOfDay, prettyDate, today, weekday } from "./time";
 
 /* Deterministic PRNG so every fresh install gets the same demo history. */
 function rng(seed: number) {
@@ -150,6 +150,7 @@ export function buildSeed(): DB {
       qrSecret: id(),
       diet: rand() < 0.6 ? "veg" : "nonveg",
       createdAt: isoAt(addDays(T, -HISTORY_DAYS - 10), 600),
+      phone: (() => { const n = String(400000000 + (((i + 1) * 104729) % 599999999)); return `+91 9${n.slice(0, 4)} ${n.slice(4)}`; })(),
     });
   }
   const students = users.filter((u) => u.role === "student");
@@ -196,6 +197,11 @@ export function buildSeed(): DB {
     }
   }
 
+  // whole-day "mess leave" (went home / trip) for the demo students — no scans those days
+  const LEAVE: Record<string, [number, number, string]> = { u_s02: [-17, -16, "Home for the weekend"], u_s01: [-10, -9, "Department trip"] };
+  // kitchen issues per day, from what was actually served (inventory "consumed" log)
+  const consumed: Record<string, Record<string, number>> = {};
+
   for (let d = -HISTORY_DAYS; d <= 0; d++) {
     const date = addDays(T, d);
     const wd = weekday(date);
@@ -209,6 +215,19 @@ export function buildSeed(): DB {
         let p = attendProb[slot];
         if ((wd === 0 || wd === 6) && slot === "breakfast") p -= 0.2;
         if (s.plan === "monthly") p += 0.06;
+        const leave = LEAVE[s.id];
+        if (leave && d >= leave[0] && d <= leave[1]) {
+          const rebate = s.plan === "monthly" ? settings.skipRebate[slot] : 0;
+          const o = { id: id("o_"), userId: s.id, date, slot, createdAt: isoAt(addDays(T, leave[0] - 2), 19 * 60 + 15), rebate } as DB["optOuts"][number];
+          if (rebate) {
+            const t: Txn = { id: id("t_"), userId: s.id, type: "rebate", amount: rebate, note: `Mess leave (${leave[2]}) — ${slot} ${date}`, at: o.createdAt };
+            txns.push(t);
+            o.rebateTxnId = t.id;
+            bal[s.id] += rebate;
+          }
+          optOuts.push(o);
+          continue;
+        }
         if (rand() < 0.04) {
           const rebate = s.plan === "monthly" ? settings.skipRebate[slot] : 0;
           const o = { id: id("o_"), userId: s.id, date, slot, createdAt: isoAt(addDays(date, -1), 21 * 60), rebate } as DB["optOuts"][number];
@@ -251,6 +270,11 @@ export function buildSeed(): DB {
           ratings.push({ id: id("r_"), userId: s.id, date, slot, dishId, stars, comment: stars >= 4 ? pick(["Tasty and hot!", "Loved it", "Good portion size", "Well seasoned"]) : stars <= 2 ? pick(["Too oily", "Served cold", "Bland today", "Undercooked"]) : undefined, at: isoAt(date, m + 25) });
         }
       }
+      if (served && d >= -10) {
+        const dish = DISHES.find((x) => x.id === dishFor(date, slot))!;
+        const day = (consumed[date] ??= {});
+        for (const ing of dish.ingredients) day[ing.itemId] = (day[ing.itemId] || 0) + ing.perPlate * served;
+      }
       if (d < 0 || end < nowMin) {
         const per = 0.42;
         const prepared = +(served * per * (1.08 + rand() * 0.18)).toFixed(1);
@@ -260,22 +284,110 @@ export function buildSeed(): DB {
     }
   }
   for (const s of students) s.wallet = Math.round(bal[s.id]);
+  const aar = "u_s01";
+  const pri = "u_s02";
+  const userOf = (uid: string) => users.find((u) => u.id === uid)!;
+  const at = (d: number, min: number) => isoAt(addDays(T, d), min);
+  const ago = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString();
+  const cap1 = (s: string) => s[0].toUpperCase() + s.slice(1);
+
   // demo student: make the balance look realistic
-  const aarav = users.find((u) => u.id === "u_s01")!;
+  const aarav = userOf(aar);
   if (aarav.wallet < 300) {
     const amt = 500;
-    txns.push({ id: id("t_"), userId: aarav.id, type: "topup", amount: amt, paid: amt, note: "Wallet top-up via UPI", at: isoAt(addDays(T, -1), 21 * 60), method: "UPI" });
+    txns.push({ id: id("t_"), userId: aar, type: "topup", amount: amt, paid: amt, note: "Wallet top-up via UPI", at: at(-1, 21 * 60), method: "UPI" });
     aarav.wallet += amt;
   }
 
-  // Complaints: a fresh one, one about to be escalated, one resolved, one billing dispute
-  const aar = "u_s01";
-  const complaints: DB["complaints"] = [
-    { id: id("c_"), code: "C-104", userId: aar, category: "food_quality", title: "Chapatis were dry at dinner", body: "Rotis were hard and cold by 8:30 PM. Please keep them in insulated containers.", status: "in_progress", createdAt: isoAt(addDays(T, -1), 20 * 60 + 40), updatedAt: isoAt(T, 9 * 60), remarks: [{ by: "Raghav Rao", role: "admin", text: "Noted with the chef — insulated roti boxes ordered.", at: isoAt(T, 9 * 60) }] },
-    { id: id("c_"), code: "C-103", userId: "u_s05", category: "hygiene", title: "Water cooler near Gate 2 not cleaned", body: "There is visible residue inside the cooler tap area.", status: "open", createdAt: isoAt(addDays(T, -3), 13 * 60 + 10), updatedAt: isoAt(addDays(T, -3), 13 * 60 + 10), remarks: [] },
-    { id: id("c_"), code: "C-102", userId: aar, category: "hygiene", title: "Sanitizer dispenser empty", body: "Dispenser at the dining hall entrance is empty.", status: "resolved", createdAt: isoAt(addDays(T, -5), 12 * 60 + 50), updatedAt: isoAt(addDays(T, -5), 16 * 60), resolvedAt: isoAt(addDays(T, -5), 16 * 60), remarks: [{ by: "Raghav Rao", role: "admin", text: "Refilled; daily check added to the closing checklist.", at: isoAt(addDays(T, -5), 16 * 60) }] },
-    { id: id("c_"), code: "C-101", userId: "u_s09", category: "service", title: "Long queue at lunch counter", body: "Only one counter was open at 1 PM on Monday.", status: "escalated", createdAt: isoAt(addDays(T, -6), 13 * 60 + 20), updatedAt: isoAt(addDays(T, -4), 13 * 60 + 20), escalatedAt: isoAt(addDays(T, -4), 13 * 60 + 20), remarks: [{ by: "System", role: "admin", text: "Not resolved within 48 hours — escalated to the warden.", at: isoAt(addDays(T, -4), 13 * 60 + 20) }] },
+  // Upcoming meal cancellations (shows rebates + "Skipped" in the menu)
+  const futureSkip = (uid: string, d: number, slot: Slot, why: string, madeAt: string) => {
+    const u = userOf(uid);
+    const date = addDays(T, d);
+    const rebate = u.plan === "monthly" ? settings.skipRebate[slot] : 0;
+    const o = { id: id("o_"), userId: uid, date, slot, createdAt: madeAt, rebate } as DB["optOuts"][number];
+    if (rebate) {
+      const t: Txn = { id: id("t_"), userId: uid, type: "rebate", amount: rebate, note: `${why} — ${slot} ${date}`, at: madeAt };
+      txns.push(t);
+      o.rebateTxnId = t.id;
+      u.wallet += rebate;
+    }
+    optOuts.push(o);
+  };
+  futureSkip(pri, 1, "breakfast", "Meal cancelled before cutoff", ago(3));
+  for (const d of [4, 5]) for (const slot of ["lunch", "snacks", "dinner"] as Slot[]) futureSkip(pri, d, slot, "Mess leave (sister's wedding)", ago(20));
+  futureSkip(aar, 2, "dinner", "Meal cancelled before cutoff", ago(6));
+  futureSkip(aar, 3, "breakfast", "Meal cancelled before cutoff", ago(6));
+
+  // Billing disputes linked to real scans: one upheld with a refund (Aarav), one waiting
+  const mealTxn = (uid: string, fromDay: number, toDay: number) =>
+    txns.find((t) => t.userId === uid && t.type === "meal" && t.at >= at(fromDay, 0) && t.at < at(toDay, 0));
+  const aDisputed = mealTxn(aar, -8, -5);
+  const otherPayg = students.find((s) => s.plan === "payg" && s.id !== aar && mealTxn(s.id, -1, 0));
+  const pDisputed = otherPayg && mealTxn(otherPayg.id, -1, 0);
+
+  type Draft = Omit<DB["complaints"][number], "code" | "id"> & { key: string };
+  const C = (key: string, userId: string, category: Draft["category"], title: string, body: string, createdAt: string, status: Draft["status"], remarks: Draft["remarks"] = [], extra: Partial<Draft> = {}): Draft => ({
+    key, userId, category, title, body, createdAt, status, remarks,
+    updatedAt: remarks.length ? remarks[remarks.length - 1].at : createdAt,
+    ...(status === "resolved" && remarks.length ? { resolvedAt: remarks[remarks.length - 1].at } : {}),
+    ...extra,
+  });
+  const ADMIN = "Raghav Rao";
+  const WARDEN = "Dr. Shalini Menon";
+  const drafts: Draft[] = [
+    C("queue", "u_s09", "service", "Long queue at lunch counter", "Only one counter was open at 1 PM on Monday; waited 25 minutes and was late for class.", at(-6, 13 * 60 + 20), "escalated",
+      [{ by: "System", role: "admin", text: "Not resolved within 48 hours — escalated to the warden.", at: at(-4, 13 * 60 + 20) },
+       { by: WARDEN, role: "warden", text: "Asked the mess to open Counter 2 from 12:45 to 1:45 PM. Will review the crowd chart next week.", at: at(-3, 11 * 60) }],
+      { escalatedAt: at(-4, 13 * 60 + 20) }),
+    C("cooler", "u_s05", "hygiene", "Water cooler near Gate 2 not cleaned", "There is visible residue inside the cooler tap area.", at(-3, 13 * 60 + 10), "open"),
+    C("sanitizer", aar, "hygiene", "Sanitizer dispenser empty", "Dispenser at the dining hall entrance is empty.", at(-5, 12 * 60 + 50), "resolved",
+      [{ by: ADMIN, role: "admin", text: "Refilled; daily check added to the closing checklist.", at: at(-5, 16 * 60) }]),
+    C("roti", aar, "food_quality", "Chapatis were dry at dinner", "Rotis were hard and cold by 8:30 PM. Please keep them in insulated containers.", at(-1, 20 * 60 + 40), "in_progress",
+      [{ by: ADMIN, role: "admin", text: "Noted with the chef — insulated roti boxes ordered.", at: at(0, Math.min(nowMin, 9 * 60)) }]),
+    C("paneer", pri, "food_quality", "Paneer was undercooked at dinner", "Paneer cubes were raw inside and the gravy was too salty.", at(-12, 20 * 60 + 5), "resolved",
+      [{ by: ADMIN, role: "admin", text: "Spoke to the cook; paneer is now pan-fried before it goes in the gravy and salt is checked before service.", at: at(-11, 10 * 60) },
+       { by: "Priya Iyer", role: "student", text: "Much better this week, thanks!", at: at(-9, 21 * 60) }]),
+    C("labs", pri, "timing", "Breakfast closes before lab students can come", "Tuesday/Thursday labs end at 9:20 and breakfast closes at 9:30 — there's no time to eat.", at(-2, 9 * 60 + 40), "in_progress",
+      [{ by: ADMIN, role: "admin", text: "Trial from next week: breakfast counter stays open until 9:45 AM on Tue/Thu.", at: at(-1, 12 * 60) }]),
+    C("hair", "u_s14", "hygiene", "Hair found in dal", "Found a hair in the dal at lunch. Staff should wear hair nets.", at(-15, 13 * 60 + 5), "resolved",
+      [{ by: ADMIN, role: "admin", text: "Apologies. Hair nets and gloves are now mandatory at the serving counter; supervisor does a check before each meal.", at: at(-15, 17 * 60) }]),
+    C("water", "u_s21", "hygiene", "Drinking water tastes odd", "Water from the RO unit near the wash area has a metallic taste since Monday.", at(-20, 8 * 60 + 30), "resolved",
+      [{ by: "System", role: "admin", text: "Not resolved within 48 hours — escalated to the warden.", at: at(-18, 8 * 60 + 30) },
+       { by: WARDEN, role: "warden", text: "Water sample tested at the campus lab; RO membrane replaced and quarterly servicing scheduled.", at: at(-17, 15 * 60) }],
+      { escalatedAt: at(-18, 8 * 60 + 30) }),
+    C("curd", "u_s07", "food_quality", "Curd was sour", "Curd served at lunch was sour — probably not refrigerated.", at(-9, 13 * 60 + 30), "resolved",
+      [{ by: ADMIN, role: "admin", text: "Curd is now set daily and stored in the walk-in cooler; batch from that day discarded.", at: at(-9, 18 * 60) }]),
+    C("snacks", "u_s11", "service", "Snacks ran out by 5:15 PM", "Samosas were over within 30 minutes of snacks opening.", at(-7, 17 * 60 + 20), "resolved",
+      [{ by: ADMIN, role: "admin", text: "Snacks quantity now follows the headcount forecast (+5%). Thanks for flagging.", at: at(-6, 10 * 60) }]),
+    C("fans", "u_s17", "other", "Fans not working on the B side of the hall", "Three ceiling fans near the B-side tables have been off for two days.", at(-1, 14 * 60), "in_progress",
+      [{ by: ADMIN, role: "admin", text: "Electrician booked for tomorrow morning.", at: at(-1, 18 * 60) }]),
+    C("plates", "u_s23", "hygiene", "Plates are not dried properly", "Plates are stacked wet and smell of detergent.", ago(40), "open"),
+    C("nonveg", "u_s28", "food_quality", "More non-veg options on weekdays", "Only one non-veg dinner on weekdays — can we add egg at breakfast twice a week?", ago(3), "open"),
+    C("upi", "u_s31", "other", "UPI top-up failed but money was debited", "Paid ₹500 via UPI on Friday night; bank shows debit but the wallet wasn't updated.", at(-4, 22 * 60 + 15), "resolved",
+      [{ by: ADMIN, role: "admin", text: "Payment gateway confirmed the payment arrived late; ₹500 credited to the wallet.", at: at(-3, 11 * 60 + 30) }]),
   ];
+  if (aDisputed) {
+    drafts.push(C("dispute_a", aar, "billing_dispute", `Dispute: ${aDisputed.note}`, "I was in the lab during this meal and didn't eat — please check the scan.", isoAt(aDisputed.at.slice(0, 10), 22 * 60), "resolved",
+      [{ by: ADMIN, role: "admin", text: "Gate 2 tablet was in test mode that evening and double-logged some passes. Charge refunded.", at: new Date(new Date(aDisputed.at).getTime() + 26 * 3600_000).toISOString() }],
+      { scanId: aDisputed.scanId, refunded: -aDisputed.amount }));
+  }
+  if (otherPayg && pDisputed) {
+    drafts.push(C("dispute_b", otherPayg.id, "billing_dispute", `Dispute: ${pDisputed.note}`, "I had cancelled this meal from the app, but I was still charged.", ago(5), "open", [], { scanId: pDisputed.scanId }));
+  }
+  drafts.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const complaints: DB["complaints"] = drafts.map((dr, i) => { const c = { ...dr, id: id("c_"), code: `C-${101 + i}` } as DB["complaints"][number] & { key?: string }; delete c.key; return c; });
+  const code = (key: string) => `C-${101 + drafts.findIndex((d) => d.key === key)}`;
+
+  // the upheld dispute refunds the wallet
+  const disputeA = drafts.find((d) => d.key === "dispute_a");
+  if (disputeA && aDisputed) {
+    txns.push({ id: id("t_"), userId: aar, type: "dispute_refund", amount: disputeA.refunded!, note: `Refund for disputed charge (${code("dispute_a")})`, at: disputeA.resolvedAt!, scanId: aDisputed.scanId });
+    aarav.wallet += disputeA.refunded!;
+  }
+  // the UPI complaint was fixed with a manual credit
+  const upi = drafts.find((d) => d.key === "upi")!;
+  txns.push({ id: id("t_"), userId: "u_s31", type: "topup", amount: 500, paid: 500, note: "Wallet top-up via UPI (delayed confirmation)", at: upi.resolvedAt!, method: "UPI" });
+  userOf("u_s31").wallet += 500;
 
   // Expenses (staff, gas, utilities) + grocery purchases
   const expenses: DB["expenses"] = [];
@@ -298,22 +410,75 @@ export function buildSeed(): DB {
       expenses.push({ id: id("e_"), date, category: "groceries", amount: total, note: "Vegetables, grains, dairy & meat delivery" });
     }
     if (d === -12) expenses.push({ id: id("e_"), date, category: "maintenance", amount: 8600, note: "Dishwasher repair" });
+    if (d === -17) expenses.push({ id: id("e_"), date, category: "maintenance", amount: 4200, note: "RO membrane replacement" });
+    if (d === -20) expenses.push({ id: id("e_"), date, category: "other", amount: 3100, note: "Hair nets, gloves & aprons" });
+    if (d === -1) expenses.push({ id: id("e_"), date, category: "other", amount: 2400, note: "Insulated roti boxes ×6" });
   }
+  // daily kitchen issues (what was cooked) + a few spoilage write-offs
+  for (const [date, items] of Object.entries(consumed)) {
+    for (const [itemId, q] of Object.entries(items)) {
+      const qty = Math.round(q * 10) / 10;
+      if (qty > 0) stockMoves.push({ id: id("sm_"), itemId, delta: -qty, reason: "consumed", cost: 0, at: isoAt(date, 21 * 60 + 45), note: "Issued to kitchen" });
+    }
+  }
+  const spoil = (d: number, itemId: string, qty: number, note: string) => {
+    if (INVENTORY.some((i) => i.id === itemId)) stockMoves.push({ id: id("sm_"), itemId, delta: -qty, reason: "wasted", cost: 0, at: at(d, 8 * 60), note });
+  };
+  spoil(-9, "inv_curd", 6, "Curd batch discarded (sour)");
+  spoil(-4, "inv_tomato", 3, "Spoiled in storage");
+  spoil(-2, "inv_paneer", 1.5, "Past use-by date");
 
+  const N = (userId: string, title: string, body: string, when: string, kind: DB["notifications"][number]["kind"], read = false): DB["notifications"][number] =>
+    ({ id: id("n_"), userId, title, body, at: when, readBy: read ? [aar, pri] : [], kind });
+  const lowRated = ratings.filter((r) => r.userId === aar).at(-1);
   const notifications: DB["notifications"] = [
-    { id: id("n_"), userId: "all", title: "Next week's menu is out", body: "Sunday lunch: Chicken Dum Biryani. Saturday dessert night is back!", at: isoAt(addDays(T, -1), 18 * 60), readBy: [], kind: "menu" },
-    { id: id("n_"), userId: aar, title: "Complaint C-104 in progress", body: "Mess committee replied: insulated roti boxes ordered.", at: isoAt(T, 9 * 60), readBy: [], kind: "complaint" },
-    { id: id("n_"), userId: "all", title: "Cut queues: check 'Best time to go'", body: "Lunch is quietest after 1:50 PM most days.", at: isoAt(addDays(T, -2), 11 * 60), readBy: [], kind: "system" },
-    { id: id("n_"), userId: "role:warden", title: "Complaint C-101 escalated", body: "'Long queue at lunch counter' was not resolved within 48 hours.", at: isoAt(addDays(T, -4), 13 * 60 + 20), readBy: [], kind: "complaint" },
+    // broadcasts
+    N("all", "Welcome to SmartMess", "Your meal pass, menu, wallet and complaints are now in one place. Show the live QR at the gate.", at(-34, 9 * 60), "system", true),
+    N("all", "Water supply maintenance", "Sunday 6–8 AM: drinking water will be served from cans at the counter.", at(-21, 18 * 60), "system", true),
+    N("all", "Hair nets & gloves now mandatory", "Following your feedback, all serving staff wear hair nets and gloves. Report any lapse in Complaints.", at(-15, 18 * 60), "system", true),
+    N("all", "Monthly accounts published", `Last month's income, expenses and wastage are on the Mess Accounts page.`, at(-7, 19 * 60), "system", true),
+    N("all", "Cut queues: check 'Best time to go'", "Lunch is quietest after 1:50 PM most days.", at(-2, 11 * 60), "system"),
+    N("all", "Next week's menu is out", "Sunday lunch: Chicken Dum Biryani. Saturday dessert night is back!", at(-1, 18 * 60), "menu"),
+    N("all", "Exam week: late-night tea counter", "From next Monday, tea & biscuits at the snacks counter from 10–11:30 PM.", ago(4), "system"),
+    // Aarav (pay-per-meal)
+    N(aar, "Wallet topped up", "₹500 added via UPI.", at(-1, 21 * 60 + 1), "wallet", true),
+    ...(disputeA ? [N(aar, `Dispute ${code("dispute_a")} upheld`, `₹${disputeA.refunded} refunded to your wallet.`, disputeA.resolvedAt!, "wallet", true)] : []),
+    N(aar, `Complaint ${code("sanitizer")} resolved`, "Dispenser refilled; daily check added.", at(-5, 16 * 60), "complaint", true),
+    N(aar, `Complaint ${code("roti")} in progress`, "Mess committee replied: insulated roti boxes ordered.", at(0, Math.min(nowMin, 9 * 60)), "complaint"),
+    N(aar, "Dinner cancelled", `You won't be counted or charged for dinner on ${prettyDate(addDays(T, 2))}.`, ago(6), "meal"),
+    ...(lowRated ? [N(aar, "Thanks for rating", `Your ${lowRated.stars}★ for ${lowRated.slot} was shared with the kitchen.`, lowRated.at, "meal", true)] : []),
+    // Priya (monthly plan)
+    N(pri, "Monthly plan renewed", `This month's plan is active — all meals covered until ${prettyDate(monthEnd)}.`, at(Number(monthStart.slice(8)) - Number(T.slice(8)), 9 * 60 + 6), "wallet", true),
+    N(pri, "Mess leave saved", `Lunch, snacks and dinner cancelled for ${prettyDate(addDays(T, 4))} and ${prettyDate(addDays(T, 5))}. ₹${2 * (settings.skipRebate.lunch + settings.skipRebate.snacks + settings.skipRebate.dinner)} rebate credited.`, ago(20), "wallet"),
+    N(pri, "Rebate credited", `₹${settings.skipRebate.breakfast} for cancelling tomorrow's breakfast before the cutoff.`, ago(3), "wallet"),
+    N(pri, `Complaint ${code("paneer")} resolved`, "Paneer is now pan-fried before it goes in the gravy.", at(-11, 10 * 60), "complaint", true),
+    N(pri, `Complaint ${code("labs")} in progress`, "Trial: breakfast until 9:45 AM on Tue/Thu.", at(-1, 12 * 60), "complaint"),
+    // staff
+    N("role:warden", `Complaint ${code("queue")} escalated`, "'Long queue at lunch counter' was not resolved within 48 hours.", at(-4, 13 * 60 + 20), "complaint"),
+    N("role:warden", `Complaint ${code("water")} escalated`, "'Drinking water tastes odd' was not resolved within 48 hours.", at(-18, 8 * 60 + 30), "complaint"),
+    N("role:admin", "Low stock alert", "Some items are below minimum stock — check Inventory.", at(0, Math.min(nowMin, 7 * 60 + 30)), "system"),
   ];
 
-  const audit: DB["audit"] = [
-    { id: id("a_"), at: isoAt(addDays(T, -4), 13 * 60 + 20), actor: "System", action: "complaint.escalate", detail: "C-101 escalated to warden after 48h" },
-    { id: id("a_"), at: isoAt(addDays(T, -1), 18 * 60), actor: "Raghav Rao", action: "menu.publish", detail: "Published menu for the next 7 days" },
-  ];
+  notifications.sort((a, b) => b.at.localeCompare(a.at)); // newest first, like notify()
+  const audit: DB["audit"] = [];
+  const A = (when: string, actor: string, action: string, detail: string) => audit.push({ id: id("a_"), at: when, actor, action, detail });
+  for (let d = -HISTORY_DAYS; d <= 0; d++) if (weekday(addDays(T, d)) === 6) A(at(d, 18 * 60), ADMIN, "menu.publish", "Published menu for the next 7 days");
+  for (const e of expenses) A(isoAt(e.date, 7 * 60 + 30), ADMIN, "expense.add", `${cap1(e.category)} ₹${e.amount.toLocaleString("en-IN")} — ${e.note}`);
+  for (const c of complaints) {
+    A(c.createdAt, userOf(c.userId).name, "complaint.create", `${c.code} ${c.title}`);
+    for (const r of c.remarks) {
+      if (r.by === "System") A(r.at, "System", "complaint.escalate", `${c.code} escalated to warden after 48h`);
+      else if (r.role !== "student") A(r.at, r.by, c.status === "resolved" && r === c.remarks[c.remarks.length - 1] ? "complaint.resolve" : "complaint.update", `${c.code}: ${r.text}`);
+    }
+    if (c.refunded) A(c.resolvedAt!, ADMIN, "dispute.refund", `${c.code}: refunded ₹${c.refunded} to ${userOf(c.userId).name}`);
+  }
+  A(at(-25, 11 * 60), ADMIN, "settings.update", "Snacks price ₹25 → ₹30; snacks cancellation rebate ₹15 → ₹20");
+  A(at(-14, 10 * 60), ADMIN, "settings.update", "Escalation SLA confirmed at 48 hours");
+  for (const n of notifications.filter((x) => x.userId === "all")) A(n.at, ADMIN, "broadcast", n.title);
+  audit.sort((a, b) => b.at.localeCompare(a.at)); // newest first, like audit()
 
   return {
-    version: 2,
+    version: 3,
     users,
     settings,
     dishes: DISHES,
