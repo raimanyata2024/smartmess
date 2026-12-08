@@ -12,13 +12,39 @@ SmartMess is a working mess-management system for college hostels. Students eat 
 
 ## 2. Problem identified
 
-College messes feed hundreds of students a day, but most still run on paper registers and disconnected tools:
+**The hostel mess is the one campus service every residential student uses three or four times a day, and it still runs on trust, paper and guesswork.** Students pay large fees in advance, the kitchen doesn't know how many people will turn up, and when something goes wrong there is no record either side can point to.
 
-- Meal verification is slow and easy to cheat (shared tokens, signing for friends).
-- Students are locked into rigid plans, can't see why they were charged, and billing disputes go nowhere.
-- Kitchens cook a fixed quantity, so food is wasted; stock and spending aren't tracked.
-- Complaints sit unanswered with no accountability.
-- Students have no visibility into how mess fees are spent.
+### A normal day in a campus mess
+
+- **7:55 AM:** a queue of 60 students for a 20-minute breakfast window. A paper register or a laminated ID card is checked by eye. A card lent to a friend, or a signature in someone else's name, goes unnoticed.
+- **8:30 AM:** a student who went home for the weekend checks their dues: the monthly plan was charged for all 8 meals they missed. There is no way to cancel in advance, so the money is simply lost.
+- **12:00 PM:** the kitchen cooks for the full registered strength because nobody knows how many will come. Exams, holidays, weekends and a disliked dish all change turnout, but the quantity stays the same.
+- **3:00 PM:** the leftovers are thrown away. Nobody weighs them, so nobody knows the cost.
+- **9:00 PM:** a pay-per-meal student sees a deduction for a lunch they didn't eat. Without a scan record they can't prove it, so they argue at the counter or give up.
+- **The next week:** a complaint about dirty water coolers is still "noted". It never reaches the warden, because the person it complains about is the one who decides whether to pass it on.
+- **End of the semester:** students ask why mess fees went up. The accounts are in a ledger only the contractor sees.
+
+### Why this is a real, recurring problem
+
+1. **Money leaks both ways.** Students on fixed plans pay for meals they never eat. On a ₹5,200 plan for about 120 meals (₹43 a meal), missing two weekends (about 16 meals) costs a student roughly **₹690 a month for food they didn't eat**. Pay-per-meal students meanwhile have no proof against wrong deductions.
+2. **Food waste is built into the process.** A kitchen that cooks for the registered number rather than the expected number throws food away every day. As an illustration, a 500-student mess serving about 3 meals a day per student, at about 0.42 kg a plate, that wastes 12% of what it cooks throws away **about 2.3 tonnes of food a month, worth about ₹1.9 lakh at ₹85 per kg** (500 × 3 × 0.42 kg × 12% × 30 days; assumptions from our demo model, real figures vary by mess).
+3. **Entry can't be trusted.** ID cards and registers can be lent, copied or signed for, so the mess either loses money or every honest student pays more to cover it.
+4. **Accountability is missing.** Complaints and billing disputes have no timeline and no escalation, so the same problems repeat. Wardens hear about them only when they become a crisis.
+5. **Nobody can see the accounts.** Fees are collected up front, but students, parents and mess committees rarely see where the money goes, which erodes trust and turns every price increase into a dispute.
+
+### The root cause
+
+Each of these is a **missing-information problem**. Who actually ate? Who will eat tomorrow? Why was this charged? What happened to that complaint? Where did the money go? A mess that records every entry with proof, and learns from that record, can answer all five. That is what SmartMess does.
+
+### What success looks like
+
+| Outcome | How SmartMess measures it |
+| --- | --- |
+| No proxy or duplicate meals | Rotating signed QR pass; duplicate and expired scans blocked and logged |
+| Students pay only for what they eat | Cancel before the cutoff for a rebate; every charge linked to a scan, disputable in one click |
+| Less food cooked and thrown away | Next-day headcount forecast with a 5% buffer; wastage % tracked for every meal |
+| Complaints get resolved | 48-hour timer, then automatic escalation to the warden |
+| Fees are trusted | Income, expenses and wastage visible to every student |
 
 ## 3. Target audience & personas
 
