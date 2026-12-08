@@ -14,10 +14,10 @@ export default async function Settings() {
       <Card className="p-5">
         <SettingsForm>
           <div className="grid gap-4 sm:grid-cols-4">
-            <div className="sm:col-span-2"><label className="label">Mess name</label><input name="messName" defaultValue={s.messName} className="input" /></div>
-            <div><label className="label">Monthly plan price (₹)</label><input name="monthlyPlanPrice" type="number" defaultValue={s.monthlyPlanPrice} className="input" /></div>
-            <div><label className="label">Escalate complaints after (h)</label><input name="escalationHours" type="number" defaultValue={s.escalationHours} className="input" /></div>
-            <div><label className="label">QR rotates every (s)</label><input name="qrWindowSeconds" type="number" defaultValue={s.qrWindowSeconds} className="input" /></div>
+            <div className="sm:col-span-2"><label className="label" htmlFor="f-messName">Mess name</label><input id="f-messName" name="messName" defaultValue={s.messName} className="input" /></div>
+            <div><label className="label" htmlFor="f-monthlyPlanPrice">Monthly plan price (₹)</label><input id="f-monthlyPlanPrice" name="monthlyPlanPrice" type="number" defaultValue={s.monthlyPlanPrice} className="input" /></div>
+            <div><label className="label" htmlFor="f-escalationHours">Escalate complaints after (h)</label><input id="f-escalationHours" name="escalationHours" type="number" defaultValue={s.escalationHours} className="input" /></div>
+            <div><label className="label" htmlFor="f-qrWindowSeconds">QR rotates every (s)</label><input id="f-qrWindowSeconds" name="qrWindowSeconds" type="number" defaultValue={s.qrWindowSeconds} className="input" /></div>
           </div>
           <div className="mt-6 overflow-x-auto">
             <table className="w-full">
@@ -26,11 +26,11 @@ export default async function Settings() {
                 {SLOTS.map((x) => (
                   <tr key={x}>
                     <td className="table-cell font-bold">{cap(x)}</td>
-                    <td className="table-cell"><input type="time" name={`start_${x}`} defaultValue={s.slots[x].start} className="input" /></td>
-                    <td className="table-cell"><input type="time" name={`end_${x}`} defaultValue={s.slots[x].end} className="input" /></td>
-                    <td className="table-cell"><input type="time" name={`cutoff_${x}`} defaultValue={s.slots[x].cutoff} className="input" /></td>
-                    <td className="table-cell"><input type="number" name={`price_${x}`} defaultValue={s.mealPrices[x]} className="input" /></td>
-                    <td className="table-cell"><input type="number" name={`rebate_${x}`} defaultValue={s.skipRebate[x]} className="input" /></td>
+                    <td className="table-cell"><input type="time" name={`start_${x}`} aria-label={`${x} start time`} defaultValue={s.slots[x].start} className="input" /></td>
+                    <td className="table-cell"><input type="time" name={`end_${x}`} aria-label={`${x} end time`} defaultValue={s.slots[x].end} className="input" /></td>
+                    <td className="table-cell"><input type="time" name={`cutoff_${x}`} aria-label={`${x} cancel cutoff`} defaultValue={s.slots[x].cutoff} className="input" /></td>
+                    <td className="table-cell"><input type="number" name={`price_${x}`} aria-label={`${x} price`} defaultValue={s.mealPrices[x]} className="input" /></td>
+                    <td className="table-cell"><input type="number" name={`rebate_${x}`} aria-label={`${x} rebate`} defaultValue={s.skipRebate[x]} className="input" /></td>
                   </tr>
                 ))}
               </tbody>

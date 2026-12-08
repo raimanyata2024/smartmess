@@ -1,13 +1,14 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, mutate, resetDb } from "@/lib/db";
 import {
-  crowdProfile, finance, forecast, passToken, performScan, raiseDispute, runAutomations,
-  setMealChoice, shoppingList, verifyToken,
+  crowdProfile, eatProbability, finance, forecast, passToken, performScan, raiseDispute, runAutomations,
+  setMealChoice, shoppingList, smartSuggestions, verifyToken,
 } from "@/lib/logic";
 import { hashPassword, id, verifyPassword } from "@/lib/crypto";
 import { matchPhoto, PHOTO_LIBRARY } from "@/lib/image-library";
-import { addDays, hm, today } from "@/lib/time";
-import type { User } from "@/lib/types";
+import { addDays, hm, isoAt, today, weekday } from "@/lib/time";
+import type { Slot, User } from "@/lib/types";
+import { SLOTS } from "@/lib/types";
 
 // Tue 8 Dec 2026, 1:00 PM IST — lunch is being served; lunch cutoff (10:00) has passed, dinner cutoff (17:00) hasn't.
 const NOW = new Date("2026-12-08T07:30:00Z");
@@ -239,5 +240,73 @@ describe("passwords", () => {
     expect(verifyPassword("s3cret!", h)).toBe(true);
     expect(verifyPassword("wrong", h)).toBe(false);
     expect(verifyPassword("x", "garbage")).toBe(false);
+  });
+});
+
+describe("smart suggestions (personal model)", () => {
+  /** a student who has eaten every meal for 4 weeks except the ones `skip` returns true for */
+  function regular(plan: "monthly" | "payg", wallet: number, skip: (date: string, slot: Slot) => boolean) {
+    const u = addStudent(plan, wallet);
+    mutate((d) => {
+      d.users.find((x) => x.id === u.id)!.createdAt = new Date(NOW.getTime() - 60 * 86400_000).toISOString();
+      for (let i = 1; i <= 28; i++) {
+        const date = addDays(today(), -i);
+        for (const slot of SLOTS) {
+          if (skip(date, slot)) continue;
+          d.scans.push({ id: id("sc_"), userId: u.id, date, slot, at: isoAt(date, hm(d.settings.slots[slot].start) + 10), charge: 0, mode: "plan", scannedBy: "u_admin", gate: "Gate 1" });
+        }
+      }
+    });
+    return db().users.find((x) => x.id === u.id)!;
+  }
+
+  it("learns a habit: suggests skipping the meal the student never attends on that weekday", () => {
+    const wed = 3; // tomorrow, Wed 9 Dec
+    const u = regular("monthly", 0, (date, slot) => weekday(date) === wed && slot === "dinner");
+    expect(eatProbability(u.id, "2026-12-09", "dinner")).toMatchObject({ ate: 0, of: 4 });
+    expect(eatProbability(u.id, "2026-12-09", "lunch")).toMatchObject({ ate: 4, of: 4 });
+    const skips = smartSuggestions(u, NOW).items.filter((i) => i.kind === "skip");
+    expect(skips).toHaveLength(1);
+    expect(skips[0]).toMatchObject({ date: "2026-12-09", slot: "dinner" });
+    expect(skips[0].detail).toMatch(new RegExp(`₹${db().settings.skipRebate.dinner}`)); // subscriber sees the rebate
+  });
+
+  it("warns a pay-per-meal student before the wallet runs out, with a top-up amount", () => {
+    const u = regular("payg", 100, () => false);
+    const topup = smartSuggestions(u, NOW).items.find((i) => i.kind === "topup")!;
+    expect(topup.tone).toBe("red");
+    expect(topup.title).toMatch(/run out/i);
+    expect(topup.detail).toMatch(/Top up about ₹[\d,]+00/);
+  });
+
+  it("says the wallet is fine when it covers the week", () => {
+    const u = regular("payg", 5000, () => false);
+    const topup = smartSuggestions(u, NOW).items.find((i) => i.kind === "topup")!;
+    expect(topup.tone).toBe("green");
+  });
+
+  it("recommends the monthly plan to someone who eats every meal on pay-per-meal", () => {
+    const u = regular("payg", 5000, () => false);
+    const plan = smartSuggestions(u, NOW).items.find((i) => i.kind === "plan")!;
+    expect(plan.title).toMatch(/monthly plan would save/i);
+  });
+
+  it("makes no guesses for a brand-new student with no history", () => {
+    const u = addStudent("monthly", 0);
+    const r = smartSuggestions(u, NOW);
+    expect(r.items.filter((i) => i.kind === "skip" || i.kind === "plan")).toHaveLength(0);
+  });
+});
+
+describe("logic rejects bad input", () => {
+  it("scanner rejects empty, oversized and junk tokens without crashing", () => {
+    for (const t of ["", " ", "SM1....", "SM1.u_s01.abc.def", "x".repeat(5000), "SM1.u_s01.99999999999999999999.sig"]) {
+      expect(performScan(t, "Staff", "Gate 1").ok).toBe(false);
+    }
+  });
+  it("cannot change meals in the past or dispute unknown charges", () => {
+    const u = addStudent("monthly", 0);
+    expect(setMealChoice(u.id, addDays(today(), -1), "dinner", false).ok).toBe(false);
+    expect(raiseDispute(u.id, "t_does_not_exist", "?").ok).toBe(false);
   });
 });

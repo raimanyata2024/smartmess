@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { CalendarDays, TrendingUp, Wallet, UtensilsCrossed, Star, AlertCircle, QrCode, Plane, MessageSquarePlus, Clock3, Landmark, ChefHat } from "lucide-react";
+import { CalendarDays, TrendingUp, Wallet, UtensilsCrossed, Star, AlertCircle, QrCode, Plane, MessageSquarePlus, Clock3, Landmark, ChefHat, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { avgRating, crowdLevel, crowdProfile, currentOrNextSlot, cutoffPassed, hasActivePlan, isOptedOut, menuFor, notificationsFor, studentStats } from "@/lib/logic";
+import { avgRating, crowdLevel, crowdProfile, currentOrNextSlot, cutoffPassed, hasActivePlan, isOptedOut, menuFor, notificationsFor, smartSuggestions, studentStats } from "@/lib/logic";
 import { fmtHM, fmtSlotTime, prettyDate, relative, today } from "@/lib/time";
 import { Badge, Card, CardHeader, DishArt, Progress, StatCard, btn } from "@/components/ui";
 import { DishCard } from "@/components/dish-card";
@@ -14,6 +14,7 @@ export default async function StudentDashboard() {
   const u = await requireUser(["student"]);
   const d = db();
   const s = studentStats(u);
+  const smart = smartSuggestions(u);
   const t = today();
   const now = new Date();
   const hour = Number(now.toLocaleString("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }));
@@ -79,6 +80,29 @@ export default async function StudentDashboard() {
               <Link href="/student/pass" className={btn.primary}><QrCode className="h-4 w-4" /> Show QR Meal Pass</Link>
             </div>
           </div>
+        </Card>
+      )}
+
+      {/* Smart suggestions: personal model learned from this student's own last 4 weeks */}
+      {smart.items.length > 0 && (
+        <Card>
+          <CardHeader
+            title={<span id="smart-title" className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" /> Smart suggestions for you</span>}
+            subtitle={`Learned from your own scans, cancellations and ratings over the last 4 weeks • you'll likely eat ~${smart.expectedMeals} of your next ${smart.upcomingCount} meals`}
+          />
+          <ul className="grid gap-3 p-5 pt-1 md:grid-cols-2">
+            {smart.items.map((it, i) => (
+              <li key={i} className={cn("flex flex-col gap-2 rounded-2xl border p-4", it.tone === "red" ? "border-rose-500/40 bg-rose-500/5" : it.tone === "amber" ? "border-amber-400/40 bg-amber-400/5" : "border-emerald-500/40 bg-emerald-500/5")}>
+                <p className="text-sm font-bold">{it.title}</p>
+                <p className="text-xs text-muted-foreground">{it.detail}</p>
+                {it.date && it.slot && (
+                  <div className="mt-1"><MealToggle compact date={it.date} slot={it.slot} eating={!isOptedOut(u.id, it.date, it.slot)} locked={cutoffPassed(it.date, it.slot)} rebate={subscribed ? d.settings.skipRebate[it.slot] : 0} cutoffLabel={fmtSlotTime(d.settings.slots[it.slot].cutoff)} /></div>
+                )}
+                {it.kind === "topup" && it.tone !== "green" && <TopUpButton className={cn(btn.primary, btn.sm, "self-start")} label="Top Up" />}
+                {it.kind === "plan" && <Link href="/student/payments" className={cn(btn.ghost, btn.sm, "self-start")}>Compare plans</Link>}
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 

@@ -1,12 +1,21 @@
 "use client";
 
-import { useEffect, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useRef, useTransition, type ReactNode } from "react";
 import { X, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; wide?: boolean }) {
+  const titleId = useId();
+  const box = useRef<HTMLDivElement>(null);
+  // move keyboard focus into the dialog when it opens, and back to the trigger when it closes
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    box.current?.querySelector<HTMLElement>("input, textarea, select, button:not([aria-label='Close'])")?.focus();
+    return () => before?.focus?.();
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -17,13 +26,15 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in" onMouseDown={onClose}>
       <div
+        ref={box}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
         className={cn("card max-h-[90dvh] w-full overflow-y-auto p-6 animate-in zoom-in-95", wide ? "max-w-2xl" : "max-w-md")}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="text-lg font-black tracking-tight">{title}</h2>
+          <h2 id={titleId} className="text-lg font-black tracking-tight">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-muted">
             <X className="h-4 w-4" />
           </button>

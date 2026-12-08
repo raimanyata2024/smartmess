@@ -63,6 +63,7 @@ export default async function Landing() {
         </div>
       </header>
 
+      <main id="main">
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(251,191,36,0.15),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(16,185,129,0.12),transparent_55%)]" />
@@ -235,6 +236,7 @@ export default async function Landing() {
           </div>
         </div>
       </section>
+      </main>
 
       <footer className="border-t py-8">
         <div className="container flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">

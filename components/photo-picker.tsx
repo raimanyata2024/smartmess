@@ -102,8 +102,8 @@ export function AutoPhotoField({ name, photos }: { name: string; photos: Photo[]
   const shown = picked ? photos.find((p) => p.url === picked) : auto;
   return (
     <div className="col-span-2">
-      <label className="label">Photo</label>
-      <input type="hidden" name="image" value={picked} />
+      <label className="label" htmlFor="f-image">Photo</label>
+      <input id="f-image" type="hidden" name="image" value={picked} />
       <div className="flex items-center gap-3 rounded-xl border p-2">
         {shown ? (
           // eslint-disable-next-line @next/next/no-img-element

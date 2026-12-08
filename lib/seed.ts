@@ -227,6 +227,8 @@ export function buildSeed(): DB {
           optOuts.push(o);
           continue;
         }
+        // habits the smart-suggestions model should pick up: Priya sleeps in on Saturdays, Aarav skips Friday snacks
+        if ((s.id === "u_s02" && wd === 6 && slot === "breakfast") || (s.id === "u_s01" && wd === 5 && slot === "snacks")) continue;
         if (rand() < 0.04) {
           const rebate = s.plan === "monthly" ? settings.skipRebate[slot] : 0;
           const o = { id: id("o_"), userId: s.id, date, slot, createdAt: isoAt(addDays(date, -1), 21 * 60), rebate } as DB["optOuts"][number];
@@ -480,7 +482,7 @@ export function buildSeed(): DB {
   audit.sort((a, b) => b.at.localeCompare(a.at)); // newest first, like audit()
 
   return {
-    version: 4,
+    version: 5,
     users,
     settings,
     dishes: DISHES,

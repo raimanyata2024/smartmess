@@ -16,6 +16,7 @@ import fs from "fs";
 import path from "path";
 import type { ComplaintCategory, ComplaintStatus, Expense, Slot } from "@/lib/types";
 import { SLOTS } from "@/lib/types";
+import { checkBroadcast, checkComplaint, checkExpense, checkFoodRecord, checkLeave, checkMealChoice, checkRating, checkRegistration, checkTopUp, parseSettings } from "@/lib/validate";
 
 type Result = { ok: boolean; message: string };
 
@@ -55,8 +56,8 @@ export async function registerAction(_: unknown, form: FormData): Promise<Result
   const hostel = String(form.get("hostel") || "").trim();
   const room = String(form.get("room") || "").trim();
   const plan = form.get("plan") === "monthly" ? "monthly" : "payg";
-  if (!name || !email.includes("@") || password.length < 6 || !rollNo)
-    return { ok: false, message: "Fill all fields; password must be at least 6 characters." };
+  const invalid = checkRegistration({ name, email, password, rollNo });
+  if (invalid) return { ok: false, message: invalid };
   if (db().users.some((u) => u.email === email)) return { ok: false, message: "An account with this email already exists." };
   if (db().users.some((u) => u.rollNo === rollNo)) return { ok: false, message: "This roll number is already registered." };
   const uid = id("u_");
@@ -86,15 +87,17 @@ export async function getPassTokenAction() {
 
 export async function setMealAction(date: string, slot: Slot, eating: boolean): Promise<Result> {
   const u = await requireUser(["student"]);
-  const r = setMealChoice(u.id, date, slot, eating);
+  const invalid = checkMealChoice(date, slot);
+  if (invalid) return { ok: false, message: invalid };
+  const r = setMealChoice(u.id, date, slot, eating === true);
   revalidateAll();
   return r;
 }
 
 export async function leaveAction(from: string, to: string): Promise<Result> {
   const u = await requireUser(["student"]);
-  if (!from || !to || to < from) return { ok: false, message: "Pick a valid date range." };
-  if (to > addDays(from, 30)) return { ok: false, message: "Leave can be at most 30 days." };
+  const invalid = checkLeave(from, to);
+  if (invalid) return { ok: false, message: invalid };
   let count = 0;
   let total = 0;
   for (let d = from; d <= to; d = addDays(d, 1)) {
@@ -114,7 +117,8 @@ export async function leaveAction(from: string, to: string): Promise<Result> {
 
 export async function topUpAction(amount: number, method: string): Promise<Result> {
   const u = await requireUser(["student"]);
-  if (!Number.isFinite(amount) || amount < 50 || amount > 10000) return { ok: false, message: "Top-up must be between ₹50 and ₹10,000." };
+  const invalid = checkTopUp(amount) ?? (["UPI", "Card", "NetBanking"].includes(method) ? null : "Pick a payment method.");
+  if (invalid) return { ok: false, message: invalid };
   mutate((d) => {
     const me = d.users.find((x) => x.id === u.id)!;
     me.wallet += amount;
@@ -156,7 +160,8 @@ export async function switchToPaygAction(): Promise<Result> {
 
 export async function rateMealAction(date: string, slot: Slot, stars: number, comment: string): Promise<Result> {
   const u = await requireUser(["student"]);
-  if (stars < 1 || stars > 5) return { ok: false, message: "Rating must be 1–5 stars." };
+  const invalid = checkMealChoice(date, slot) ?? checkRating(stars, String(comment ?? ""));
+  if (invalid) return { ok: false, message: invalid };
   const d0 = db();
   if (!d0.scans.some((s) => s.userId === u.id && s.date === date && s.slot === slot))
     return { ok: false, message: "You can only rate meals you actually ate (your pass was scanned)." };
@@ -172,7 +177,8 @@ export async function rateMealAction(date: string, slot: Slot, stars: number, co
 
 export async function complaintAction(category: ComplaintCategory, title: string, body: string): Promise<Result> {
   const u = await requireUser(["student"]);
-  if (title.trim().length < 4 || body.trim().length < 6) return { ok: false, message: "Add a short title and a description." };
+  const invalid = checkComplaint(category, String(title ?? ""), String(body ?? ""));
+  if (invalid) return { ok: false, message: invalid };
   let code = "";
   mutate((d) => {
     code = nextComplaintCode(d);
@@ -358,8 +364,8 @@ export async function uploadPhotoAction(form: FormData): Promise<Result> {
 
 export async function foodRecordAction(date: string, slot: Slot, preparedKg: number, leftoverKg: number): Promise<Result> {
   const u = await requireUser(["admin"]);
-  if (preparedKg <= 0 || leftoverKg < 0) return { ok: false, message: "Quantities must be positive." };
-  if (leftoverKg > preparedKg) return { ok: false, message: "Leftover can't exceed prepared quantity." };
+  const invalid = checkFoodRecord(date, slot, preparedKg, leftoverKg);
+  if (invalid) return { ok: false, message: invalid };
   mutate((d) => {
     const served = d.scans.filter((s) => s.date === date && s.slot === slot).length;
     const ex = d.foodRecords.find((f) => f.date === date && f.slot === slot);
@@ -409,7 +415,8 @@ export async function addInventoryItemAction(_: unknown, form: FormData): Promis
 
 export async function expenseAction(category: Expense["category"], amount: number, note: string, date: string): Promise<Result> {
   const u = await requireUser(["admin"]);
-  if (!(amount > 0)) return { ok: false, message: "Amount must be positive." };
+  const invalid = checkExpense(category, amount, String(note ?? ""), String(date ?? ""));
+  if (invalid) return { ok: false, message: invalid };
   mutate((d) => {
     d.expenses.push({ id: id("e_"), date: date || today(), category, amount, note });
     audit(d, u.name, "expense.add", `${category} ₹${amount} — ${note}`);
@@ -420,19 +427,10 @@ export async function expenseAction(category: Expense["category"], amount: numbe
 
 export async function settingsAction(_: unknown, form: FormData): Promise<Result> {
   const u = await requireUser(["admin"]);
+  const parsed = parseSettings((k) => String(form.get(k) ?? ""), db().settings);
+  if (!parsed.ok) return { ok: false, message: parsed.message };
   mutate((d) => {
-    for (const s of SLOTS) {
-      d.settings.mealPrices[s] = Number(form.get(`price_${s}`)) || d.settings.mealPrices[s];
-      d.settings.skipRebate[s] = Number(form.get(`rebate_${s}`)) || 0;
-      for (const k of ["start", "end", "cutoff"] as const) {
-        const v = String(form.get(`${k}_${s}`) || "");
-        if (/^\d\d:\d\d$/.test(v)) d.settings.slots[s][k] = v;
-      }
-    }
-    d.settings.monthlyPlanPrice = Number(form.get("monthlyPlanPrice")) || d.settings.monthlyPlanPrice;
-    d.settings.escalationHours = Number(form.get("escalationHours")) || 48;
-    d.settings.qrWindowSeconds = Math.max(10, Math.min(120, Number(form.get("qrWindowSeconds")) || 30));
-    d.settings.messName = String(form.get("messName") || d.settings.messName);
+    d.settings = parsed.value;
     audit(d, u.name, "settings.update", "Mess settings updated");
   });
   revalidateAll();
@@ -441,7 +439,8 @@ export async function settingsAction(_: unknown, form: FormData): Promise<Result
 
 export async function broadcastAction(title: string, body: string): Promise<Result> {
   const u = await requireUser(["admin", "warden"]);
-  if (!title.trim()) return { ok: false, message: "Title required." };
+  const invalid = checkBroadcast(String(title ?? ""), String(body ?? ""));
+  if (invalid) return { ok: false, message: invalid };
   mutate((d) => {
     notify(d, "all", title.trim(), body.trim(), "system");
     audit(d, u.name, "notify.broadcast", title.trim());

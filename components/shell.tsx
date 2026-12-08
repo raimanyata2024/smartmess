@@ -136,6 +136,7 @@ export function Shell({
 
   return (
     <div className="flex min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-amber-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950">Skip to content</a>
       <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 lg:block">{sidebar}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
@@ -162,18 +163,19 @@ export function Shell({
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search pages (menu, complaints, wallet…)"
+              aria-label="Search pages"
               className="input !rounded-xl !py-2 pl-9"
             />
             <datalist id="nav-search">{items.map((i) => <option key={i.href} value={i.label} />)}</datalist>
           </form>
           <div className="ml-auto flex items-center gap-2">
             {role === "student" && (
-              <Link href="/student/pass" className="hidden items-center gap-2 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-400 sm:inline-flex">
+              <Link href="/student/pass" className="hidden items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:inline-flex">
                 <QrCode className="h-4 w-4" /> Show Pass
               </Link>
             )}
             {role === "admin" && (
-              <Link href="/admin/scanner" className="hidden items-center gap-2 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-400 sm:inline-flex">
+              <Link href="/admin/scanner" className="hidden items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:inline-flex">
                 <ScanLine className="h-4 w-4" /> Scan Pass
               </Link>
             )}

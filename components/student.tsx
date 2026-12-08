@@ -19,23 +19,27 @@ export function MealToggle({ date, slot, eating, locked, rebate, cutoffLabel, co
   const { pending, run } = useAction();
   if (locked)
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-bold text-rose-500 dark:text-rose-300">
-        <Lock className="h-3 w-3" /> Locked (cutoff {cutoffLabel}) • {eating ? "Eating" : "Skipped"}
+      <span className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 dark:text-rose-300 [.bg-slate-900_&]:text-rose-300">
+        <Lock className="h-3 w-3" aria-hidden="true" /> Locked (cutoff {cutoffLabel}) • {eating ? "Eating" : "Skipped"}
       </span>
     );
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button
+        type="button"
+        aria-pressed={eating}
         disabled={pending}
         onClick={() => run(() => setMealAction(date, slot, true))}
-        className={cn("inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition", eating ? "border-emerald-500 bg-emerald-500 text-white" : "hover:bg-muted")}
+        className={cn("inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition", eating ? "border-emerald-700 bg-emerald-700 text-white" : "hover:bg-muted")}
       >
         <Check className="h-3.5 w-3.5" /> {compact ? "Eat" : "I'm Eating"}
       </button>
       <button
+        type="button"
+        aria-pressed={!eating}
         disabled={pending}
         onClick={() => run(() => setMealAction(date, slot, false))}
-        className={cn("inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition", !eating ? "border-rose-500 bg-rose-500 text-white" : "hover:bg-muted")}
+        className={cn("inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition", !eating ? "border-rose-700 bg-rose-700 text-white" : "hover:bg-muted")}
       >
         <X className="h-3.5 w-3.5" /> Skip{rebate ? ` (+₹${rebate})` : ""}
       </button>
@@ -106,8 +110,8 @@ export function MovingQR({ name, rollNo, hostel, room, plan, wallet, todayStatus
           <summary className="cursor-pointer font-semibold">Demo: copy token for the admin scanner</summary>
           <div className="mt-2 flex items-center gap-2">
             <code className="flex-1 truncate rounded-lg bg-muted px-2 py-1.5 font-mono text-[10px]">{token}</code>
-            <button className={cn(btn.ghost, btn.sm)} onClick={() => { navigator.clipboard.writeText(token); toast.success("Token copied"); }}>
-              <Copy className="h-3 w-3" />
+            <button className={cn(btn.ghost, btn.sm)} onClick={() => { navigator.clipboard.writeText(token); toast.success("Token copied"); }} aria-label="Copy pass token">
+              <Copy className="h-3 w-3" aria-hidden="true" />
             </button>
           </div>
         </details>
@@ -134,15 +138,15 @@ export function TopUpButton({ className, label = "Top Up Wallet" }: { className?
       <Modal open={open} onClose={() => setOpen(false)} title="Top up dining wallet">
         <div className="grid grid-cols-4 gap-2">
           {[100, 250, 500, 1000].map((a) => (
-            <button key={a} onClick={() => setAmount(a)} className={cn("rounded-xl border py-2.5 text-sm font-bold", amount === a && "border-amber-400 bg-amber-400/15")}>+₹{a}</button>
+            <button key={a} type="button" aria-pressed={amount === a} onClick={() => setAmount(a)} className={cn("rounded-xl border py-2.5 text-sm font-bold", amount === a && "border-amber-400 bg-amber-400/15")}>+₹{a}</button>
           ))}
         </div>
-        <label className="label mt-4">Custom amount</label>
-        <input type="number" min={50} max={10000} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="input" />
-        <label className="label mt-4">Pay with</label>
-        <div className="grid grid-cols-3 gap-2">
+        <label className="label mt-4" htmlFor="topup-amount">Custom amount</label>
+        <input id="topup-amount" type="number" min={50} max={10000} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="input" />
+        <p className="label mt-4" id="pay-with">Pay with</p>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="pay-with">
           {["UPI", "Card", "NetBanking"].map((m) => (
-            <button key={m} onClick={() => setMethod(m)} className={cn("rounded-xl border py-2 text-xs font-bold", method === m && "border-emerald-500 bg-emerald-500/15")}>{m}</button>
+            <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} className={cn("rounded-xl border py-2 text-xs font-bold", method === m && "border-emerald-500 bg-emerald-500/15")}>{m}</button>
           ))}
         </div>
         <p className="mt-3 text-[11px] text-muted-foreground">Demo payment gateway — no real money is charged. Plug Razorpay/UPI into <code>topUpAction</code> for production.</p>
@@ -263,16 +267,16 @@ export function NewComplaintButton({ className }: { className?: string }) {
     <>
       <button className={className ?? btn.primary} onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> New Complaint</button>
       <Modal open={open} onClose={() => setOpen(false)} title="Raise a complaint">
-        <label className="label">Category</label>
-        <div className="grid grid-cols-3 gap-2">
+        <p className="label" id="complaint-cat">Category</p>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="complaint-cat">
           {CATS.map((c) => (
-            <button key={c.v} onClick={() => setCat(c.v)} className={cn("rounded-xl border px-2 py-2 text-xs font-bold", cat === c.v && "border-amber-400 bg-amber-400/15")}>{c.l}</button>
+            <button key={c.v} type="button" aria-pressed={cat === c.v} onClick={() => setCat(c.v)} className={cn("rounded-xl border px-2 py-2 text-xs font-bold", cat === c.v && "border-amber-400 bg-amber-400/15")}>{c.l}</button>
           ))}
         </div>
-        <label className="label mt-4">Title</label>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} className="input" placeholder="Short summary" />
-        <label className="label mt-4">Details</label>
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} className="input h-28" placeholder="What happened, when, where?" />
+        <label className="label mt-4" htmlFor="complaint-title">Title</label>
+        <input id="complaint-title" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className="input" placeholder="Short summary" />
+        <label className="label mt-4" htmlFor="complaint-body">Details</label>
+        <textarea id="complaint-body" maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} className="input h-28" placeholder="What happened, when, where?" />
         <p className="mt-2 text-[11px] text-muted-foreground">⏱ Not resolved in 48 hours? It is escalated to the warden automatically.</p>
         <button disabled={pending} onClick={() => run(() => complaintAction(cat, title, body), (ok) => { if (ok) { setOpen(false); setTitle(""); setBody(""); } })} className={cn(btn.primary, "mt-4 w-full")}>
           Submit complaint
@@ -295,8 +299,8 @@ export function LeaveButton({ className, rebateNote }: { className?: string; reb
       <Modal open={open} onClose={() => setOpen(false)} title="Going home? Apply mess leave">
         <p className="text-sm text-muted-foreground">All meals in this range whose cutoff hasn&apos;t passed will be cancelled. {rebateNote}</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <div><label className="label">From</label><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input" /></div>
-          <div><label className="label">To</label><input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input" /></div>
+          <div><label className="label" htmlFor="leave-from">From</label><input id="leave-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input" /></div>
+          <div><label className="label" htmlFor="leave-to">To</label><input id="leave-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input" /></div>
         </div>
         <button disabled={pending} onClick={() => run(() => leaveAction(from, to), (ok) => ok && setOpen(false))} className={cn(btn.primary, "mt-4 w-full")}>
           <ShieldCheck className="h-4 w-4" /> Apply leave

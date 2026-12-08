@@ -18,12 +18,12 @@ export function CardHeader({ title, subtitle, right }: { title: ReactNode; subti
 }
 
 const tones = {
-  amber: "bg-amber-400/15 text-amber-600 dark:text-amber-300 border-amber-400/30",
-  green: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30",
-  red: "bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/30",
-  blue: "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30",
-  violet: "bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/30",
-  slate: "bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30",
+  amber: "bg-amber-400/15 text-amber-800 dark:text-amber-300 border-amber-400/30",
+  green: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30",
+  red: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  blue: "bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-500/30",
+  violet: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30",
+  slate: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30",
 };
 export type Tone = keyof typeof tones;
 
@@ -80,7 +80,7 @@ export const btn = {
   dark: "inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50",
   ghost: "inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition hover:bg-muted disabled:opacity-50",
   green: "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-400 disabled:opacity-50",
-  danger: "inline-flex items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-400 disabled:opacity-50",
+  danger: "inline-flex items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-600 disabled:opacity-50",
   sm: "!px-3 !py-1.5 !text-xs",
 };
 

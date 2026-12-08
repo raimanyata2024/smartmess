@@ -154,13 +154,13 @@ export function AddDishButton({ photos }: { photos: Photo[] }) {
       <button className={btn.primary} onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Add dish</button>
       <Modal open={open} onClose={() => setOpen(false)} title="Add a dish to the library">
         <form action={action} className="grid grid-cols-2 gap-3">
-          <div className="col-span-2"><label className="label">Name</label><input name="name" value={name} onChange={(e) => setName(e.target.value)} className="input" required placeholder="e.g. Hyderabadi Chicken Biryani" /></div>
+          <div className="col-span-2"><label className="label" htmlFor="f-name">Name</label><input id="f-name" name="name" value={name} onChange={(e) => setName(e.target.value)} className="input" required placeholder="e.g. Hyderabadi Chicken Biryani" /></div>
           <AutoPhotoField name={name} photos={photos} />
-          <div className="col-span-2"><label className="label">Description</label><textarea name="description" className="input h-20" /></div>
-          <div><label className="label">Emoji</label><input name="emoji" className="input" defaultValue="🍽️" /></div>
-          <div><label className="label">Type</label><select name="veg" className="input"><option value="veg">Veg</option><option value="nonveg">Non-veg</option></select></div>
-          <div><label className="label">Calories</label><input name="kcal" type="number" className="input" /></div>
-          <div><label className="label">Protein (g)</label><input name="protein" type="number" className="input" /></div>
+          <div className="col-span-2"><label className="label" htmlFor="f-description">Description</label><textarea id="f-description" name="description" className="input h-20" /></div>
+          <div><label className="label" htmlFor="f-emoji">Emoji</label><input id="f-emoji" name="emoji" className="input" defaultValue="🍽️" /></div>
+          <div><label className="label" htmlFor="f-veg">Type</label><select id="f-veg" name="veg" className="input"><option value="veg">Veg</option><option value="nonveg">Non-veg</option></select></div>
+          <div><label className="label" htmlFor="f-kcal">Calories</label><input id="f-kcal" name="kcal" type="number" className="input" /></div>
+          <div><label className="label" htmlFor="f-protein">Protein (g)</label><input id="f-protein" name="protein" type="number" className="input" /></div>
           <button disabled={pending} className={cn(btn.primary, "col-span-2")}>Add dish</button>
         </form>
       </Modal>
@@ -201,15 +201,15 @@ export function StockButton({ itemId, name, unit }: { itemId: string; name: stri
     <>
       <button className={cn(btn.ghost, btn.sm)} onClick={() => setOpen(true)}>Update</button>
       <Modal open={open} onClose={() => setOpen(false)} title={`Stock: ${name}`}>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-2" role="group" aria-label="Reason">
           {(["purchase", "consumed", "wasted", "adjust"] as const).map((r) => (
-            <button key={r} onClick={() => setReason(r)} className={cn("rounded-xl border py-2 text-xs font-bold capitalize", reason === r && "border-amber-400 bg-amber-400/15")}>{r}</button>
+            <button key={r} type="button" aria-pressed={reason === r} onClick={() => setReason(r)} className={cn("rounded-xl border py-2 text-xs font-bold capitalize", reason === r && "border-amber-400 bg-amber-400/15")}>{r}</button>
           ))}
         </div>
-        <label className="label mt-4">Quantity ({unit}){reason === "adjust" ? " — use negative to reduce" : ""}</label>
-        <input type="number" step="0.1" value={qty} onChange={(e) => setQty(e.target.value)} className="input" />
-        <label className="label mt-4">Note</label>
-        <input value={note} onChange={(e) => setNote(e.target.value)} className="input" placeholder="Vendor, batch, reason…" />
+        <label className="label mt-4" htmlFor="stock-qty">Quantity ({unit}){reason === "adjust" ? " — use negative to reduce" : ""}</label>
+        <input id="stock-qty" type="number" step="0.1" value={qty} onChange={(e) => setQty(e.target.value)} className="input" />
+        <label className="label mt-4" htmlFor="stock-note">Note</label>
+        <input id="stock-note" value={note} onChange={(e) => setNote(e.target.value)} className="input" placeholder="Vendor, batch, reason…" />
         <button disabled={pending} onClick={() => run(() => stockAction(itemId, Number(qty), reason, note), (ok) => ok && setOpen(false))} className={cn(btn.primary, "mt-4 w-full")}>Save</button>
       </Modal>
     </>
@@ -226,12 +226,12 @@ export function AddItemButton() {
       <button className={btn.primary} onClick={() => setOpen(true)}><PackagePlus className="h-4 w-4" /> Add item</button>
       <Modal open={open} onClose={() => setOpen(false)} title="New inventory item">
         <form action={action} className="grid grid-cols-2 gap-3">
-          <div className="col-span-2"><label className="label">Name</label><input name="name" className="input" required /></div>
-          <div><label className="label">Category</label><input name="category" className="input" defaultValue="Vegetables" /></div>
-          <div><label className="label">Unit</label><select name="unit" className="input"><option>kg</option><option>L</option><option>pcs</option></select></div>
-          <div><label className="label">In stock</label><input name="qty" type="number" step="0.1" className="input" /></div>
-          <div><label className="label">Minimum (alert below)</label><input name="minQty" type="number" step="0.1" className="input" /></div>
-          <div className="col-span-2"><label className="label">Cost per unit (₹)</label><input name="cost" type="number" step="0.1" className="input" /></div>
+          <div className="col-span-2"><label className="label" htmlFor="f-name">Name</label><input id="f-name" name="name" className="input" required /></div>
+          <div><label className="label" htmlFor="f-category">Category</label><input id="f-category" name="category" className="input" defaultValue="Vegetables" /></div>
+          <div><label className="label" htmlFor="f-unit">Unit</label><select id="f-unit" name="unit" className="input"><option>kg</option><option>L</option><option>pcs</option></select></div>
+          <div><label className="label" htmlFor="f-qty">In stock</label><input id="f-qty" name="qty" type="number" step="0.1" className="input" /></div>
+          <div><label className="label" htmlFor="f-minQty">Minimum (alert below)</label><input id="f-minQty" name="minQty" type="number" step="0.1" className="input" /></div>
+          <div className="col-span-2"><label className="label" htmlFor="f-cost">Cost per unit (₹)</label><input id="f-cost" name="cost" type="number" step="0.1" className="input" /></div>
           <button disabled={pending} className={cn(btn.primary, "col-span-2")}>Add</button>
         </form>
       </Modal>
@@ -251,14 +251,14 @@ export function ComplaintActions({ id, status, dispute, refunded }: { id: string
     <>
       <button className={cn(btn.primary, btn.sm)} onClick={() => setOpen(true)}>Respond</button>
       <Modal open={open} onClose={() => setOpen(false)} title="Update complaint">
-        <label className="label">Status</label>
-        <div className="grid grid-cols-4 gap-2">
+        <p className="label" id="complaint-status">Status</p>
+        <div className="grid grid-cols-4 gap-2" role="group" aria-labelledby="complaint-status">
           {(["open", "in_progress", "resolved", "escalated"] as ComplaintStatus[]).map((s) => (
-            <button key={s} onClick={() => setSt(s)} className={cn("rounded-xl border py-2 text-[11px] font-bold capitalize", st === s && "border-amber-400 bg-amber-400/15")}>{s.replace("_", " ")}</button>
+            <button key={s} type="button" aria-pressed={st === s} onClick={() => setSt(s)} className={cn("rounded-xl border py-2 text-[11px] font-bold capitalize", st === s && "border-amber-400 bg-amber-400/15")}>{s.replace("_", " ")}</button>
           ))}
         </div>
-        <label className="label mt-4">Remark (visible to the student)</label>
-        <textarea value={remark} onChange={(e) => setRemark(e.target.value)} className="input h-24" />
+        <label className="label mt-4" htmlFor="complaint-remark">Remark (visible to the student)</label>
+        <textarea id="complaint-remark" value={remark} onChange={(e) => setRemark(e.target.value)} className="input h-24" />
         {dispute && !refunded && (
           <label className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-semibold">
             <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} /> Uphold dispute & refund the charge to the wallet

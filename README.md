@@ -35,7 +35,7 @@ One web app with three role-based portals (student, mess admin, warden) covering
 
 1. **Digital identity & meal authentication** — one account per roll number, one **rotating signed QR pass**, scanner that rejects screenshots, forgeries, duplicates, cancelled meals and empty wallets.
 2. **Flexible payments** — monthly subscription *or* prepaid wallet (UPI / card / net banking), full ledger, **"Why was I charged?"** on every deduction with **one-click dispute** and refund.
-3. **Real-time tracking & insights** — personal attendance and history, daily turnout, served-vs-planned per meal, **best-time-to-go crowd forecast**, peak-hour detection.
+3. **Real-time tracking & insights** — **personal smart suggestions** (meals you usually skip, when your wallet will run out, which plan is cheaper for you), personal attendance and history, daily turnout, served-vs-planned per meal, **best-time-to-go crowd forecast**, peak-hour detection.
 4. **Complaints & feedback** — tickets with remarks and a visible SLA timer, **auto-escalation to the warden after 48 h**, verified 1–5★ ratings (only for meals you were scanned for).
 5. **Inventory** — stock levels with minimum-stock alerts, purchases booked as expenses, per-meal cooked vs leftover logs, **tomorrow's forecast turned into a shopping list**.
 6. **Financial & operational dashboard** — income, expenses, wallet float, subscription vs wallet mix, cost per meal, rule-based insights, append-only audit log, CSV exports, and a **public transparency board** of income, expenses and wastage for every student.
@@ -62,7 +62,15 @@ All decisions live in [`lib/logic.ts`](lib/logic.ts) and are covered by tests.
 
 **Transparency** — `income = plan sales + meal charges − cancellation rebates − dispute refunds`; expenses come from salaries, gas, utilities, maintenance and grocery purchases; wastage % = leftover ÷ cooked.
 
-**Insights** — explainable rules: wastage above 12 %, dishes rated below 3.2★ with at least 5 reviews, items below minimum stock, escalated complaints, and the busiest window to staff a second counter.
+**Smart suggestions (personal model)** — each student gets suggestions learned from *their own* last 4 weeks ([`smartSuggestions`](lib/logic.ts)):
+- **Attendance model:** for every upcoming meal, `P(eat) = (times eaten on the last 4 same weekdays + 1) / (weeks observed + 2)` (Laplace-smoothed, so a new student isn't judged on no data).
+- **Skip nudges:** a meal you skipped on all of the last 3–4 same weekdays → "Skip Wed dinner? Cancel before 5:00 PM to get ₹55 back" with a one-click Skip button. Fewer surprise no-shows also makes the kitchen forecast more accurate.
+- **Wallet forecast:** expected spend for the next 7 days = Σ P(eat) × meal price; if the balance runs out first it names the day and a rounded top-up amount.
+- **Plan advisor:** prices your last 4 weeks under the other payment model (after rebates) and says which is cheaper and by how much.
+- **Dish warning:** an upcoming dish you rated ≤ 2★, at a meal you usually attend.
+- Every suggestion states the evidence it used, and nothing is suggested without enough history.
+
+**Insights (admin)** — explainable rules: wastage above 12 %, dishes rated below 3.2★ with at least 5 reviews, items below minimum stock, escalated complaints, and the busiest window to staff a second counter.
 
 **Dish photos** — 46 tagged photos; a new dish gets the photo whose tags best match its name (longest matching phrases win). Admin uploads join the library and are preferred.
 
@@ -92,9 +100,10 @@ _These are demo accounts created by the seed script for evaluation, not real cre
 1. As a student open **Meal Pass (QR)** — the code and timer refresh every 30 s. Expand "Demo: copy token" and copy it.
 2. Log in as admin → **QR Scanner**, paste the token (or use the camera). You get ALLOW and the charge. Paste it again → duplicate blocked. Wait a minute and paste the old one → expired.
 3. Back as the student → **Payments & Plan** → **Why was I charged?** shows the scan time, gate and staff; dispute it in one click. As admin → **Complaints & Disputes** → Respond → uphold to refund.
-4. Student **Weekly Menu**: Eat / Skip before cutoff (monthly-plan students see the rebate). **Best Time to Go** shows crowd charts. **Mess Accounts** shows income, expenses and wastage.
-5. Admin **Headcount & Forecast** shows tomorrow's plates and the shopping list; **Inventory**, **Wastage**, **Finance & Audit** (CSV export), **AI Insights**, **Menu Management** (dish photos, uploads), **Mess Settings** (times, prices, rebates, QR period, SLA).
-6. Warden **Escalations** lists complaints the mess didn't resolve in 48 h.
+4. Student **Dashboard** → **Smart suggestions**: Aarav (pay-per-meal) sees when his wallet will run out and whether a plan would be cheaper; one-click Skip on meals the model thinks you'll miss.
+5. Student **Weekly Menu**: Eat / Skip before cutoff (monthly-plan students see the rebate). **Best Time to Go** shows crowd charts. **Mess Accounts** shows income, expenses and wastage.
+6. Admin **Headcount & Forecast** shows tomorrow's plates and the shopping list; **Inventory**, **Wastage**, **Finance & Audit** (CSV export), **AI Insights**, **Menu Management** (dish photos, uploads), **Mess Settings** (times, prices, rebates, QR period, SLA).
+7. Warden **Escalations** lists complaints the mess didn't resolve in 48 h.
 
 **Project layout**
 ```
@@ -105,7 +114,8 @@ app/api/uploads        serves uploaded dish photos (strict filename check)
 lib/logic.ts           QR signing, scan rules, cutoffs, forecast, shopping list, crowd model, finance, escalation
 lib/seed.ts            deterministic demo data
 lib/image-library.ts   tagged photo library + name matcher
-tests/core.test.ts     26 tests for the core logic
+lib/validate.ts        input validation rules used by every server action
+tests/                 72 tests: core logic, smart suggestions, invalid input
 ```
 
 ## 8. Running locally
@@ -125,31 +135,51 @@ npm run seed                  # clear local data; it re-seeds on next start
 
 ## 9. Testing
 
-`npm test` runs 26 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
+`npm test` runs 72 Vitest tests against a throwaway data store with the clock fixed at lunchtime:
 - QR: live token accepted; previous window accepted, older rejected; tampered, forged, malformed tokens rejected; pass reset invalidates old codes.
 - Scanning: correct charge linked to the scan, duplicate blocked, plan covers meal, insufficient balance and cancelled meals rejected, no scans outside meal hours.
 - Cutoffs and rebates: locked after cutoff, rebate credited and reversed, idempotent cancel, no rebate for pay-per-meal.
 - Disputes: one per charge, can't dispute others' or non-meal transactions.
 - Escalation after 48 h only for unresolved tickets; forecast buffer; shopping-list maths; crowd window inside serving hours; finance identity; photo matching; password hashing.
+- Smart suggestions: learns a weekly skip habit, warns before the wallet runs out, recommends the cheaper plan, makes no guesses without history.
+- **Invalid and unexpected input** ([`tests/validation.test.ts`](tests/validation.test.ts)): impossible dates (`2026-02-30`), unknown meals, reversed or 30+ day leave, top-ups of `-100`, `NaN`, `Infinity`, `99.5` or a string, half stars, over-long text, unknown categories, leftover > cooked, bad emails and roll numbers, and every mess-settings rule (rebate > price, `25:00`, cutoff after start, QR period of 2 s…). Junk and oversized QR tokens are rejected without crashing.
+
+**Latest run**
+```
+ ✓ tests/validation.test.ts (39 tests)
+ ✓ tests/core.test.ts (33 tests)
+ Test Files  2 passed (2)
+      Tests  72 passed (72)
+```
+
+The deployed site was also checked by hand: all four demo logins, every student, admin and warden page, the scanner (expired pass rejected), and all five CSV exports.
 
 ## 10. Security
 
 - Passwords hashed with scrypt + per-user salt; sessions are HMAC-signed, `httpOnly`, `SameSite=Lax` cookies.
 - Every server action re-checks the user's role on the server; students can only act on their own data.
 - QR passes are signed and short-lived; duplicate scans are blocked and audited.
-- Inputs validated on the server (amounts, dates, star ratings, quantities, leftover ≤ prepared, file type and size for uploads).
+- Every input is validated on the server by pure functions in [`lib/validate.ts`](lib/validate.ts) (dates, meals, amounts, star ratings, text lengths, categories, quantities, settings), and the settings form is all-or-nothing: one bad field rejects the save instead of half-applying it. Uploads are checked for type and size and served only by a strict filename pattern.
 - Secrets come from `APP_SECRET` (never committed; `.env*.local` and `data/` are git-ignored). Without it, production uses a random per-process secret rather than a known default.
 
-## 11. Assumptions and limitations
+## 11. Accessibility
+
+- Every form field has a linked label; icon-only buttons have names; option groups use `role="group"` with `aria-pressed`.
+- Dialogs are real dialogs (`role="dialog"`, `aria-modal`, labelled by their title), move focus inside on open, return it on close and close with Esc.
+- "Skip to content" link, one `h1` per page, `main` landmark, `lang="en"`, visible focus outlines.
+- Light theme uses darker accent shades so text meets WCAG AA contrast; the dark theme is the default.
+- Animations are switched off for users who prefer reduced motion; the layout is responsive from phone to desktop.
+
+## 12. Assumptions and limitations
 
 - **Payments are simulated** — no real gateway; plug Razorpay/UPI into `topUpAction` / `buyPlanAction`.
 - **Storage is a JSON file**, fine for a demo or one server. On serverless hosts (e.g. Vercel) it lives in `/tmp`, so data and uploaded photos reset on cold starts and may differ between instances. Move `lib/db.ts` to Postgres/Supabase for production.
 - All times are IST (UTC+05:30). One mess hall, four meals a day.
 - Demo data is generated; crowd and forecast numbers come from that synthetic history.
-- "AI insights" are transparent rules and a weighted-average forecast, not a trained model.
+- The forecasts and suggestions are small, explainable statistical models (weighted averages and smoothed frequencies) rather than a large trained model: they run instantly, need no external API keys, and every output can be traced to the data behind it.
 - **Dish photos:** 28 come from the [MessMap](https://github.com/SupreethJS/MessMap) reference project (its repository has no licence file); 18 (`u_*` files) are from Unsplash under the Unsplash licence. Replace them with your own if needed, keeping the filenames.
 
-## 12. Live application
+## 13. Live application
 
 **https://smartmess-two.vercel.app** (hosted on Vercel)
 

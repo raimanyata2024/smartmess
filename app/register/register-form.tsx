@@ -8,15 +8,15 @@ export function RegisterForm() {
   const [state, action, pending] = useActionState(registerAction, null);
   return (
     <form action={action} className="grid grid-cols-2 gap-3 rounded-3xl border border-slate-800 bg-slate-900/80 p-6">
-      <div className="col-span-2"><label className="label">Full name</label><input name="name" required className={field} /></div>
-      <div className="col-span-2"><label className="label">College email</label><input name="email" type="email" required className={field} /></div>
-      <div><label className="label">Roll number</label><input name="rollNo" required className={field} placeholder="2024CS123" /></div>
-      <div><label className="label">Password</label><input name="password" type="password" required minLength={6} className={field} /></div>
-      <div><label className="label">Hostel block</label><input name="hostel" className={field} placeholder="Block A" /></div>
-      <div><label className="label">Room</label><input name="room" className={field} placeholder="101" /></div>
+      <div className="col-span-2"><label className="label" htmlFor="f-name">Full name</label><input id="f-name" name="name" required className={field} /></div>
+      <div className="col-span-2"><label className="label" htmlFor="f-email">College email</label><input id="f-email" name="email" type="email" required className={field} /></div>
+      <div><label className="label" htmlFor="f-rollNo">Roll number</label><input id="f-rollNo" name="rollNo" required className={field} placeholder="2024CS123" /></div>
+      <div><label className="label" htmlFor="f-password">Password</label><input id="f-password" name="password" type="password" required minLength={6} className={field} /></div>
+      <div><label className="label" htmlFor="f-hostel">Hostel block</label><input id="f-hostel" name="hostel" className={field} placeholder="Block A" /></div>
+      <div><label className="label" htmlFor="f-room">Room</label><input id="f-room" name="room" className={field} placeholder="101" /></div>
       <div className="col-span-2">
-        <label className="label">Payment model</label>
-        <div className="grid grid-cols-2 gap-2">
+        <p className="label" id="plan-label">Payment model</p>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="plan-label">
           <label className="flex cursor-pointer gap-2 rounded-xl border border-slate-700 p-3 text-xs has-[:checked]:border-amber-400 has-[:checked]:bg-amber-400/10">
             <input type="radio" name="plan" value="payg" defaultChecked /> <span><b className="block text-sm">Pay per meal</b>Wallet is charged only when you eat</span>
           </label>

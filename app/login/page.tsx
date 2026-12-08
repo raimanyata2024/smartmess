@@ -16,7 +16,7 @@ export default async function LoginPage() {
       <div className="absolute right-5 top-5"><ThemeToggle compact /></div>
       <div className="relative w-full max-w-md">
         <div className="mb-6 flex flex-col items-center text-center">
-          <Link href="/"><Logo className="h-14 w-14" /></Link>
+          <Link href="/" aria-label="SmartMess home"><Logo className="h-14 w-14" /></Link>
           <h1 className="mt-3 text-2xl font-black">Smart<span className="text-emerald-400">Mess</span> Portal</h1>
           <p className="mt-1 text-xs text-slate-400">Campus Dining Management & Catering Operations</p>
           <span className="mt-3 rounded-full border border-slate-700 bg-slate-800/60 px-3 py-1 text-[11px] font-semibold">🎓 Students • Mess Staff • Warden</span>
