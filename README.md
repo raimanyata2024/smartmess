@@ -4,6 +4,19 @@
 
 SmartMess is a working mess-management system for college hostels. Students eat with a rotating QR pass that can't be shared, pay by monthly plan or per meal, see exactly why every rupee was charged, and know when the mess is quiet. Managers get headcount forecasts, a ready-made shopping list, inventory, wastage tracking and an auditable ledger, and every student can see where the money goes.
 
+
+## Screenshots
+
+| Student: rotating QR meal pass | Student: weekly menu with Eat / Skip |
+| :---: | :---: |
+| ![Student QR pass](docs/screenshots/student-qr-pass.png) | ![Weekly menu](docs/screenshots/student-menu.png) |
+| **Student: dashboard and smart suggestions** | **Admin: operations dashboard** |
+| ![Student dashboard](docs/screenshots/student-dashboard.png) | ![Admin dashboard](docs/screenshots/admin-dashboard.png) |
+| **Admin: complaints with AI triage and safety alerts** | **Admin: headcount forecast and shopping list** |
+| ![Complaints with AI triage](docs/screenshots/admin-complaints-ai-triage.png) | ![Headcount forecast](docs/screenshots/admin-forecast.png) |
+| **Admin: smart insights and Gemini weekly report** | **Landing page** |
+| ![Smart insights](docs/screenshots/admin-insights.png) | ![Landing page](docs/screenshots/landing.png) |
+
 ---
 
 ## 1. Chosen vertical
@@ -95,7 +108,7 @@ One web app with three role-based portals (student, mess admin, warden) covering
 
 ## 5. Architecture
 
-The diagrams below are [Mermaid](https://mermaid.js.org/) and render directly on GitHub.
+Four diagrams cover the core flows; they are [Mermaid](https://mermaid.js.org/) and render directly on GitHub. The forecast maths is described in section 6.
 
 ### 5.1 System overview
 
@@ -116,7 +129,7 @@ flowchart LR
 
   subgraph App["Next.js 15 server, Mumbai (bom1)"]
     RSC["Server Components<br/>pages, read-only"]
-    SA["Server Actions<br/>app/actions.ts"]
+    SA["Server Actions<br/>app/_actions/*"]
     API["Route handlers<br/>/api/export CSV, /api/uploads"]
     G["Guard<br/>session cookie, role, rate limit"]
     V["Validation<br/>lib/validate.ts"]
@@ -145,24 +158,7 @@ flowchart LR
   AI -. "no key / error" .-> L
 ```
 
-### 5.2 Layers and folders
-
-```mermaid
-flowchart TB
-  UI["<b>UI layer</b><br/>app/student · app/admin · app/warden pages<br/>components/* (cards, forms, scanner, charts)"]
-  SRV["<b>Server layer</b><br/>app/actions.ts: one Server Action per user action<br/>lib/auth.ts · lib/rate-limit.ts · lib/validate.ts"]
-  DOM["<b>Domain layer: lib/logic</b><br/>pass · meals · guests · complaints · triage · report<br/>forecast · finance · insights · suggestions"]
-  CORE["<b>core.ts</b><br/>memoised indexes, audit log, notifications"]
-  AIX["<b>lib/ai.ts</b><br/>Gemini client with fallback"]
-  DATA[("<b>Data layer</b><br/>lib/db.ts cache + mutate + persist<br/>lib/seed.ts demo history")]
-  UI -- "writes" --> SRV
-  UI -- "reads" --> DOM
-  SRV --> DOM
-  DOM --> CORE --> DATA
-  DOM --> AIX
-```
-
-### 5.3 Life of a write (every Server Action)
+### 5.2 Life of a write (every Server Action)
 
 ```mermaid
 sequenceDiagram
@@ -192,7 +188,7 @@ sequenceDiagram
   B->>U: toast, page re-renders with fresh data
 ```
 
-### 5.4 QR scan at the counter
+### 5.3 QR scan at the counter
 
 ```mermaid
 flowchart TD
@@ -222,7 +218,7 @@ flowchart TD
   WB -- yes --> A3["ALLOW, charge wallet<br/>transaction linked to scan"]
 ```
 
-### 5.5 Complaint lifecycle with AI triage
+### 5.4 Complaint lifecycle with AI triage
 
 ```mermaid
 flowchart TD
@@ -247,106 +243,6 @@ flowchart TD
   RES -- no --> ESC["Auto-escalate to warden"]
   ESC --> WD["Warden resolves<br/>refund if a dispute is upheld"]
   WD --> DONE
-```
-
-### 5.6 Guest meal booking
-
-```mermaid
-sequenceDiagram
-  actor St as Student
-  participant App as SmartMess
-  participant K as Kitchen forecast
-  actor Gu as Guest
-  actor Ad as Gate staff
-  St->>App: book dinner for "Meena Sharma"
-  App->>App: before cutoff? max 3 per meal? wallet ≥ price?
-  App->>St: charged ₹70, signed single-use QR (SMG.*)
-  App->>K: planned headcount +1
-  St->>Gu: sends QR screenshot
-  alt plans change before cutoff
-    St->>App: cancel
-    App->>St: ₹70 refunded
-  end
-  Gu->>Ad: shows QR at dinner
-  Ad->>App: scan
-  App->>Ad: ALLOW "guest of Aarav"
-  App->>St: notification "Your guest has checked in"
-  Ad->>App: same QR again
-  App->>Ad: DENY, already used
-```
-
-### 5.7 Data model
-
-```mermaid
-erDiagram
-  USER ||--o{ SCAN : "is scanned"
-  USER ||--o{ TXN : "wallet ledger"
-  USER ||--o{ OPTOUT : "cancels meals"
-  USER ||--o{ RATING : "rates"
-  USER ||--o{ COMPLAINT : "files"
-  USER ||--o{ GUESTPASS : "books for guests"
-  USER ||--o{ NOTIFICATION : "receives"
-  SCAN ||--o| TXN : "charge"
-  SCAN ||--o| COMPLAINT : "disputed by"
-  MENUENTRY }o--|| DISH : "serves"
-  RATING }o--|| DISH : "about"
-  DISH }o--o{ INVENTORYITEM : "recipe uses"
-  INVENTORYITEM ||--o{ STOCKMOVE : "moves"
-  USER {
-    string id
-    string role "student, admin, warden"
-    string plan "monthly or payg"
-    number wallet
-    string qrSecret
-    number sessionVersion
-  }
-  SCAN {
-    string date
-    string slot
-    number charge
-    string gate
-  }
-  TXN {
-    string type "topup, meal, rebate, guest_meal..."
-    number amount
-  }
-  COMPLAINT {
-    string code
-    string status
-    object triage "priority, safety, summary"
-  }
-  GUESTPASS {
-    string guestName
-    string date
-    string slot
-    string status "booked, used, cancelled"
-  }
-  MENUENTRY {
-    string date
-    string slot
-  }
-  DISH {
-    string name
-    boolean veg
-    string image
-  }
-```
-
-Also stored: food records (cooked vs leftover), expenses, the audit log, mess settings and weekly reports.
-
-### 5.8 Demand forecast pipeline
-
-```mermaid
-flowchart LR
-  H["Scans on the last 4<br/>same weekdays"] --> WMA["Weighted average<br/>0.4 / 0.3 / 0.2 / 0.1"]
-  ST["All students"] --> PL["Planned = students<br/>minus cancellations"]
-  OO["Cancellations<br/>before cutoff"] --> PL
-  PL --> ADJ["× historical turnout"]
-  WMA --> BL["Blend 50 / 50"]
-  ADJ --> BL
-  GP["Booked guests"] --> ADD["+ guests"]
-  BL --> ADD --> BUF["× 1.05 buffer"] --> COOK["Plates to cook"]
-  COOK --> SL["× recipe per plate<br/>= shopping list"]
 ```
 
 ## 6. Approach and logic
@@ -422,7 +318,8 @@ Use the one-click demo buttons on `/login` (accounts and what to try with each a
 
 **Project layout**
 ```
-app/actions.ts         server actions (auth, meals, wallet, scans, complaints, admin) with input validation
+app/_actions/          server actions split by user (auth, student, account, admin) with input validation;
+                       app/actions.ts re-exports them
 app/student|admin|warden/*   role-based portals (role checked on the server in each layout)
 app/api/export         CSV exports (admin/warden only)
 app/api/uploads        serves uploaded dish photos (strict filename check)

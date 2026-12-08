@@ -125,6 +125,18 @@ export interface Triage {
   suggestedReply: string;
   reason: string;
   source: "gemini" | "rules";
+  /** what each layer proposed, so staff can see how the final priority was reached */
+  trail?: TriageTrail;
+}
+
+export interface TriageTrail {
+  /** priority from the keyword safety check (always runs) */
+  rules: Priority;
+  rulesReason: string;
+  /** priority Gemini proposed; absent when Gemini was unavailable or its answer was rejected */
+  ai?: Priority;
+  /** true when the safety floor raised Gemini's priority */
+  overridden: boolean;
 }
 
 /** Weekly mess report shown to the admin and warden. */

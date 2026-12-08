@@ -61,9 +61,12 @@ const SCHEMA = {
 export async function triageComplaint(category: ComplaintCategory, title: string, body: string): Promise<Triage> {
   const rules = ruleTriage(category, title, body);
   const ai = await geminiJson<Partial<Triage>>(`Category chosen by student: ${category}\nTitle: ${title}\nDetails: ${body}`, { system: SYSTEM, schema: SCHEMA });
-  if (!ai || !PRIORITIES.includes(ai.priority as Priority) || !clean(ai.summary, 160) || !clean(ai.suggestedReply, 400)) return rules;
+  if (!ai || !PRIORITIES.includes(ai.priority as Priority) || !clean(ai.summary, 160) || !clean(ai.suggestedReply, 400)) {
+    return { ...rules, trail: { rules: rules.priority, rulesReason: rules.reason, overridden: false } };
+  }
   let priority = ai.priority as Priority;
-  if (rules.priority === "critical" && priority !== "critical") priority = "critical"; // never downgrade a safety keyword
+  const overridden = rules.priority === "critical" && priority !== "critical";
+  if (overridden) priority = "critical"; // never downgrade a safety keyword
   return {
     priority,
     safety: priority === "critical" || ai.safety === true,
@@ -71,5 +74,6 @@ export async function triageComplaint(category: ComplaintCategory, title: string
     suggestedReply: clean(ai.suggestedReply, 400),
     reason: clean(ai.reason, 120) || rules.reason,
     source: "gemini",
+    trail: { rules: rules.priority, rulesReason: rules.reason, ai: ai.priority as Priority, overridden },
   };
 }

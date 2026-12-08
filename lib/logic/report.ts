@@ -97,38 +97,53 @@ export function weekFacts(end = addDays(today(), -1)): WeekFacts {
 type Brief = Pick<MessReport, "headline" | "wins" | "concerns" | "actions" | "studentVoice">;
 const rs = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
-/** Template report from the same numbers, used when Gemini is unavailable. */
-export function ruleReport(f: WeekFacts): Brief {
-  const change = f.mealsServedPrevWeek ? Math.round(((f.mealsServed - f.mealsServedPrevWeek) / f.mealsServedPrevWeek) * 100) : 0;
+function reportWins(f: WeekFacts): string[] {
   const wins: string[] = [];
-  const concerns: string[] = [];
-  const actions: string[] = [];
   if (f.best[0]) wins.push(`${f.best[0].dish} was the best-rated dish (${f.best[0].avg}★ from ${f.best[0].n} ratings).`);
   if (f.wastagePct && f.wastagePct <= 10) wins.push(`Food waste stayed low at ${f.wastagePct}% of what was cooked.`);
   if (f.complaintsResolved) wins.push(`${f.complaintsResolved} complaints resolved, in ${f.avgResolutionHrs} h on average.`);
   if (f.monthNet >= 0) wins.push(`The mess is ${rs(f.monthNet)} in surplus this month (income ${rs(f.monthIncome)}, expenses ${rs(f.monthExpenses)}).`);
-  else concerns.push(`The mess is ${rs(-f.monthNet)} short this month (income ${rs(f.monthIncome)}, expenses ${rs(f.monthExpenses)}).`);
+  return wins;
+}
+
+function reportConcerns(f: WeekFacts): string[] {
+  const concerns: string[] = [];
+  if (f.monthNet < 0) concerns.push(`The mess is ${rs(-f.monthNet)} short this month (income ${rs(f.monthIncome)}, expenses ${rs(f.monthExpenses)}).`);
   for (const w of f.worst) concerns.push(`${w.dish} averaged only ${w.avg}★ (${w.n} ratings).`);
   if (f.wastagePct > 10) concerns.push(`${f.leftoverKg} kg of food was left over (${f.wastagePct}% of what was cooked).`);
   if (f.safetyIssues) concerns.push(`${f.safetyIssues} complaint(s) reported a possible food-safety issue.`);
   if (f.stillOpen) concerns.push(`${f.stillOpen} complaints are still open or escalated.`);
+  return concerns;
+}
+
+function reportActions(f: WeekFacts): string[] {
+  const actions: string[] = [];
   if (f.worst[0]) actions.push(`Review the recipe or replace ${f.worst[0].dish} in next week's menu.`);
   if (f.wastagePct > 10) actions.push("Cook to the forecast on the Headcount page instead of a fixed quantity.");
   if (f.safetyIssues) actions.push("Inspect the kitchen with the warden and log the outcome on each safety complaint.");
   if (f.stillOpen) actions.push("Close or reply to every open complaint before the 48-hour escalation.");
-  if (!actions.length) actions.push("Keep the current menu and cooking quantities.");
+  return actions.length ? actions : ["Keep the current menu and cooking quantities."];
+}
+
+function studentVoice(f: WeekFacts): string {
+  if (!f.comments.length) return "Students left no written comments this week.";
+  const quote = (c: WeekFacts["comments"][number]) => `"${c.text}" (${c.dish}, ${c.stars}★)`;
   const low = f.comments.filter((c) => c.stars <= 3).slice(0, 2);
   const high = f.comments.filter((c) => c.stars >= 4).slice(0, 1);
-  const quote = (c: WeekFacts["comments"][number]) => `"${c.text}" (${c.dish}, ${c.stars}★)`;
-  const voice = f.comments.length
-    ? [low.length ? `Complaints: ${low.map(quote).join("; ")}.` : "", high.length ? `Praise: ${high.map(quote).join("; ")}.` : ""].filter(Boolean).join(" ")
-    : "Students left no written comments this week.";
+  return [low.length ? `Complaints: ${low.map(quote).join("; ")}.` : "", high.length ? `Praise: ${high.map(quote).join("; ")}.` : ""].filter(Boolean).join(" ");
+}
+
+/** Template report from the same numbers, used when Gemini is unavailable. */
+export function ruleReport(f: WeekFacts): Brief {
+  const change = f.mealsServedPrevWeek ? Math.round(((f.mealsServed - f.mealsServedPrevWeek) / f.mealsServedPrevWeek) * 100) : 0;
+  const wins = reportWins(f);
+  const concerns = reportConcerns(f);
   return {
     headline: `${f.mealsServed} meals served in the last 7 days (${change >= 0 ? "+" : ""}${change}% vs last week), average rating ${f.avgRating || "–"}★, ${f.wastagePct}% food waste.`,
     wins: wins.length ? wins : ["Service ran without major issues."],
     concerns: concerns.length ? concerns : ["No major concerns this week."],
-    actions,
-    studentVoice: voice,
+    actions: reportActions(f),
+    studentVoice: studentVoice(f),
   };
 }
 

@@ -68,63 +68,74 @@ export function smartSuggestions(u: User, now = new Date()) {
     });
   }
 
-  // 2. an upcoming dish you rated badly, at a meal you normally attend
-  for (const m of upcoming.filter((x) => x.canCancel && x.p >= 0.5 && x.date <= addDays(t, 3))) {
-    const dishId = d.menu.find((e) => e.date === m.date && e.slot === m.slot)?.dishId;
-    const mine = d.ratings.filter((r) => r.userId === u.id && r.dishId === dishId);
-    const last = mine[mine.length - 1];
-    if (dishId && last && last.stars <= 2) {
-      items.push({
-        kind: "dish", tone: "amber", date: m.date, slot: m.slot,
-        title: `${dishById(d, dishId).name} is on ${DAY_NAMES[weekday(m.date)]} ${m.slot}`,
-        detail: `You rated it ${last.stars}★ last time. Skip it before the cutoff if you plan to eat out.`,
-      });
-      break;
-    }
-  }
+  const dish = badDishAhead(u, upcoming, t);
+  if (dish) items.push(dish);
 
-  // 3. wallet forecast for pay-per-meal students
-  if (!monthly) {
-    let running = u.wallet;
-    let runsOut: string | null = null;
-    let expected = 0;
-    for (const m of upcoming) {
-      const cost = m.p * s.mealPrices[m.slot];
-      expected += cost;
-      running -= cost;
-      if (running < 0 && !runsOut) runsOut = m.date;
-    }
-    expected = Math.round(expected);
-    if (runsOut) {
-      const need = Math.ceil((expected - u.wallet) / 100) * 100;
-      items.push({
-        kind: "topup", tone: runsOut <= addDays(t, 2) ? "red" : "amber",
-        title: `Balance may run out by ${prettyDate(runsOut)}`,
-        detail: `At your usual pattern you'll spend about ${rs(expected)} in the next 7 days and you have ${rs(u.wallet)}. Top up about ${rs(need)}.`,
-      });
-    } else {
-      items.push({ kind: "topup", tone: "green", title: "Wallet covers your next 7 days", detail: `Expected spend at your usual pattern: about ${rs(expected)} of your ${rs(u.wallet)}.` });
-    }
-  }
-
-  // 4. plan advisor: what the last 4 weeks would have cost on the other model
-  const from = addDays(t, -28);
-  const eaten = scansOf(u.id).filter((x) => x.date >= from && x.date < t);
-  const perMeal = Math.round((eaten.reduce((sum, x) => sum + s.mealPrices[x.slot], 0) * 30) / 28);
-  const rebates = d.txns.filter((x) => x.userId === u.id && x.type === "rebate" && x.at.slice(0, 10) >= from).reduce((sum, x) => sum + x.amount, 0);
-  const planNet = s.monthlyPlanPrice - Math.round((rebates * 30) / 28);
-  if (eaten.length >= 10) {
-    if (monthly) {
-      items.push(perMeal >= planNet
-        ? { kind: "plan", tone: "green", title: `Your plan saves you about ${rs(perMeal - planNet)} a month`, detail: `Your last 4 weeks (${eaten.length} meals) would cost ${rs(perMeal)}/month pay-per-meal vs ${rs(planNet)} on the plan after rebates.` }
-        : { kind: "plan", tone: "amber", title: `Pay-per-meal would save you about ${rs(planNet - perMeal)} a month`, detail: `You ate ${eaten.length} meals in 4 weeks — ${rs(perMeal)}/month at meal prices vs ${rs(planNet)} on the plan after rebates.` });
-    } else {
-      items.push(perMeal > s.monthlyPlanPrice
-        ? { kind: "plan", tone: "amber", title: `A monthly plan would save you about ${rs(perMeal - s.monthlyPlanPrice)}`, detail: `You ate ${eaten.length} meals in 4 weeks — about ${rs(perMeal)}/month pay-per-meal vs ${rs(s.monthlyPlanPrice)} for the plan.` }
-        : { kind: "plan", tone: "green", title: "Pay-per-meal is the cheaper option for you", detail: `About ${rs(perMeal)}/month at your pace (${eaten.length} meals in 4 weeks) vs ${rs(s.monthlyPlanPrice)} for the plan.` });
-    }
-  }
+  if (!monthly) items.push(walletForecast(u, upcoming, t));
+  const plan = planAdvice(u, monthly, t);
+  if (plan) items.push(plan);
 
   const expectedMeals = +upcoming.reduce((sum, m) => sum + m.p, 0).toFixed(1);
   return { items, expectedMeals, upcomingCount: upcoming.length };
+}
+
+type Upcoming = { date: string; slot: Slot; p: number };
+
+/** 3. Wallet forecast for pay-per-meal students: when does the balance run out at their usual pattern? */
+function walletForecast(u: User, upcoming: Upcoming[], t: string): Suggestion {
+  const s = db().settings;
+  let running = u.wallet;
+  let runsOut: string | null = null;
+  let expected = 0;
+  for (const m of upcoming) {
+    const cost = m.p * s.mealPrices[m.slot];
+    expected += cost;
+    running -= cost;
+    if (running < 0 && !runsOut) runsOut = m.date;
+  }
+  expected = Math.round(expected);
+  if (!runsOut) return { kind: "topup", tone: "green", title: "Wallet covers your next 7 days", detail: `Expected spend at your usual pattern: about ${rs(expected)} of your ${rs(u.wallet)}.` };
+  const need = Math.ceil((expected - u.wallet) / 100) * 100;
+  return {
+    kind: "topup", tone: runsOut <= addDays(t, 2) ? "red" : "amber",
+    title: `Balance may run out by ${prettyDate(runsOut)}`,
+    detail: `At your usual pattern you'll spend about ${rs(expected)} in the next 7 days and you have ${rs(u.wallet)}. Top up about ${rs(need)}.`,
+  };
+}
+
+/** 4. Plan advisor: what the last 4 weeks would have cost on the other billing model. */
+function planAdvice(u: User, monthly: boolean, t: string): Suggestion | null {
+  const d = db();
+  const s = d.settings;
+  const from = addDays(t, -28);
+  const eaten = scansOf(u.id).filter((x) => x.date >= from && x.date < t);
+  if (eaten.length < 10) return null;
+  const perMeal = Math.round((eaten.reduce((sum, x) => sum + s.mealPrices[x.slot], 0) * 30) / 28);
+  const rebates = d.txns.filter((x) => x.userId === u.id && x.type === "rebate" && x.at.slice(0, 10) >= from).reduce((sum, x) => sum + x.amount, 0);
+  const planNet = s.monthlyPlanPrice - Math.round((rebates * 30) / 28);
+  if (monthly) {
+    return perMeal >= planNet
+      ? { kind: "plan", tone: "green", title: `Your plan saves you about ${rs(perMeal - planNet)} a month`, detail: `Your last 4 weeks (${eaten.length} meals) would cost ${rs(perMeal)}/month pay-per-meal vs ${rs(planNet)} on the plan after rebates.` }
+      : { kind: "plan", tone: "amber", title: `Pay-per-meal would save you about ${rs(planNet - perMeal)} a month`, detail: `You ate ${eaten.length} meals in 4 weeks — ${rs(perMeal)}/month at meal prices vs ${rs(planNet)} on the plan after rebates.` };
+  }
+  return perMeal > s.monthlyPlanPrice
+    ? { kind: "plan", tone: "amber", title: `A monthly plan would save you about ${rs(perMeal - s.monthlyPlanPrice)}`, detail: `You ate ${eaten.length} meals in 4 weeks — about ${rs(perMeal)}/month pay-per-meal vs ${rs(s.monthlyPlanPrice)} for the plan.` }
+    : { kind: "plan", tone: "green", title: "Pay-per-meal is the cheaper option for you", detail: `About ${rs(perMeal)}/month at your pace (${eaten.length} meals in 4 weeks) vs ${rs(s.monthlyPlanPrice)} for the plan.` };
+}
+
+/** 2. An upcoming dish the student rated badly, at a meal they normally attend. */
+function badDishAhead(u: User, upcoming: (Upcoming & { canCancel: boolean })[], t: string): Suggestion | null {
+  const d = db();
+  for (const m of upcoming.filter((x) => x.canCancel && x.p >= 0.5 && x.date <= addDays(t, 3))) {
+    const dishId = d.menu.find((e) => e.date === m.date && e.slot === m.slot)?.dishId;
+    const last = d.ratings.filter((r) => r.userId === u.id && r.dishId === dishId).at(-1);
+    if (dishId && last && last.stars <= 2) {
+      return {
+        kind: "dish", tone: "amber", date: m.date, slot: m.slot,
+        title: `${dishById(d, dishId).name} is on ${DAY_NAMES[weekday(m.date)]} ${m.slot}`,
+        detail: `You rated it ${last.stars}★ last time. Skip it before the cutoff if you plan to eat out.`,
+      };
+    }
+  }
+  return null;
 }
